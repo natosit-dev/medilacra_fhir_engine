@@ -38,4 +38,5 @@ PAGES: tuple[ExistingPage, ...] = (
 
     # Evidence and other previously working experimental tools.
     ExistingPage("Inspection & Tools", "evidence", "Evidence", "apps/workbench/pages/5_Evidence.py", "🔎"),
+    ExistingPage("Inspection & Tools", "endpoint-discovery", "Endpoint Discovery", "apps/workbench/pages/6_Endpoint_Discovery.py", "🌐"),
 )
