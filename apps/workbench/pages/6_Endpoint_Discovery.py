@@ -1,4 +1,6 @@
 """Local operator-only discovery and analysis page."""
+import csv
+import io
 import json
 from collections import Counter
 from pathlib import Path
@@ -34,9 +36,10 @@ with col2:
         try:
             raw = upload.getvalue()
             if upload.name.lower().endswith(".csv"):
-                path = analysis.import_bytes(raw, analysis.DIRECTORIES, "-endpoints.csv")
-                probe.read_rows(path)
-                csv_path = path
+                reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+                if "fhir_base_url" not in (reader.fieldnames or []):
+                    raise ValueError("CSV must contain fhir_base_url")
+                csv_path = analysis.import_bytes(raw, analysis.DIRECTORIES, "-endpoints.csv")
             else:
                 directory.extract(json.loads(raw))
                 path = analysis.import_bytes(raw, analysis.DIRECTORIES, "-source-brands.json")
