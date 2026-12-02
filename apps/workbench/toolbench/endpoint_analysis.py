@@ -13,6 +13,14 @@ OBSERVATIONS = DATA_ROOT / "observations"
 SIGNATURE_VERSION = "rest-without-security-v1"
 
 
+def export_json(payload, stem, now=None):
+    """Timestamp the generated JSON snapshot and its filename in UTC."""
+    now = datetime.now(timezone.utc) if now is None else now.astimezone(timezone.utc)
+    stamp = now.strftime("%Y%m%dT%H%M%S%fZ")
+    data = {**payload, "generated_at": now.isoformat()}
+    return f"{stamp}-{stem}.json", json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
 def sha256(raw):
     return hashlib.sha256(raw).hexdigest()
 
