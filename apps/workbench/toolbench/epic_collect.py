@@ -104,6 +104,12 @@ def plan(csv_path, root=analysis.DATA_ROOT, progress=print):
     csv_path = Path(csv_path).resolve()
     raw = csv_path.read_bytes()
     digest = analysis.sha256(raw)
+    # Avoid accidentally starting a duplicate campaign instead of resuming.
+    for existing in (root / "collections").glob("*/manifest.json"):
+        previous = read_manifest(existing.parent)
+        if (previous["source_csv_sha256"] == digest
+                and previous["status"] not in ("complete", "complete_with_uncertainty")):
+            raise ValueError("Resume existing collection instead: " + str(existing.parent))
     # Parse the exact saved bytes, not a potentially changing source.
     collection_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-collection"
     folder = root / "collections" / collection_id
@@ -117,6 +123,8 @@ def plan(csv_path, root=analysis.DATA_ROOT, progress=print):
     if errors:
         raise ValueError("Cannot safely reuse existing evidence: " + "; ".join(errors[:5]))
     prior = prior_requests(reports, digest)
+    pauses = [r["resume_after"] for _, r in reports
+              if r.get("source_csv_sha256") == digest and r.get("resume_after")]
     tasks = []
     for base in groups:
         for kind in KINDS:
@@ -133,6 +141,10 @@ def plan(csv_path, root=analysis.DATA_ROOT, progress=print):
                              "body_limit_bytes": probe.MAX_BYTES, "tls_verification": True,
                              "redirects": False, "retries": False},
                 "scope": "Published public discovery only; no clinical access or conformance claim"}
+    if pauses:
+        resume_after = max(map(datetime.fromisoformat, pauses))
+        if resume_after > datetime.now(timezone.utc):
+            manifest["resume_after"] = resume_after.isoformat()
     (folder / "observations").mkdir()
     probe.save(folder / "manifest.json", manifest)
     progress(f"Collection: {folder}")
