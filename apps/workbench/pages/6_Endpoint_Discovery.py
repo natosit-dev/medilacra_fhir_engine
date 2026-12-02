@@ -9,6 +9,8 @@ import streamlit as st
 
 from toolbench import epic_endpoints as directory, epic_probe as probe
 from toolbench import endpoint_analysis as analysis
+from toolbench import epic_collect as bulk
+import shlex
 
 st.set_page_config(page_title="Workbench — Endpoint Discovery", page_icon="🌐", layout="wide")
 st.title("Endpoint Discovery")
@@ -77,7 +79,7 @@ except Exception as exc:
     st.stop()
 directory_hash = analysis.sha256(snapshot.read_bytes())
 st.caption(f"Directory SHA-256: {directory_hash}")
-reports, errors = analysis.load_reports(analysis.OBSERVATIONS.glob("*-probe.json"))
+reports, errors = analysis.load_reports(bulk.library_paths(analysis.DATA_ROOT))
 for error in errors:
     st.warning(error)
 index, matching = analysis.index_reports(reports, directory_hash)
@@ -96,6 +98,44 @@ if not groups:
     st.warning("No eligible HTTPS endpoint URLs in this snapshot.")
     st.stop()
 
+st.divider()
+st.subheader("Collection manager")
+st.caption("Read-only collection status. Run or resume in a separate terminal; refresh here to read saved checkpoints.")
+full = sum(all(analysis.latest(entries, kind) for kind in bulk.KINDS) for entries in index.values())
+attempted = sum(bool(analysis.latest(entries, kind)) for entries in index.values() for kind in bulk.KINDS)
+a, b, c = st.columns(3)
+a.metric("Both discovery paths recorded", full)
+b.metric("Recorded paths", f"{attempted}/{len(groups)*2}")
+c.metric("Remaining paths", len(groups)*2-attempted)
+st.progress(attempted / (len(groups)*2))
+st.button("Refresh library view", key="bulk-refresh")
+st.caption("Plan offline, using the selected directory snapshot. Existing matching observations are reused.")
+st.code(f"cd {shlex.quote(str(analysis.DATA_ROOT.parents[1]))}\n"
+        f"python -m toolbench.epic_collect plan {shlex.quote(str(snapshot))}", language="bash")
+folders = []
+for manifest_path in sorted((analysis.DATA_ROOT / "collections").glob("*/manifest.json"), reverse=True):
+    try:
+        manifest = bulk.read_manifest(manifest_path.parent)
+        if manifest["source_csv_sha256"] == directory_hash:
+            folders.append(manifest_path.parent)
+    except (OSError, ValueError, KeyError) as exc:
+        st.warning(f"{manifest_path.name}: {exc}")
+if folders:
+    collection = st.selectbox("Collection", folders, format_func=lambda p: p.name)
+    try:
+        state = bulk.status(collection)
+        st.json(state)
+        resolved = state["recorded"] + state["reused"] + state["uncertain"]
+        st.progress(resolved / state["total_requests"] if state["total_requests"] else 0)
+        st.caption("Uncertain means an interrupted request may have been sent; it will not be repeated automatically.")
+        st.code(f"cd {shlex.quote(str(analysis.DATA_ROOT.parents[1]))}\n"
+                f"python -m toolbench.epic_collect run {shlex.quote(str(collection))} --confirm-public-discovery", language="bash")
+        st.download_button("Export collection manifest", (collection / "manifest.json").read_bytes(),
+                           file_name=collection.name + "-manifest.json", mime="application/json")
+    except (OSError, ValueError, KeyError) as exc:
+        st.error(f"Cannot inspect collection: {exc}")
+else:
+    st.info("No bulk collection planned for this snapshot.")
 st.divider()
 st.subheader("Endpoint inventory")
 inventory = analysis.inventory_rows(groups, index)
@@ -201,8 +241,9 @@ analysis_name, analysis_json = analysis.export_json(
      "signature_counts": signatures}, "endpoint-analysis")
 st.download_button("Export inventory and analysis JSON", analysis_json,
                    file_name=analysis_name, mime="application/json")
-if matching:
-    report_by_name = {p.name: p for p, r in matching}
+original_reports = [(p, r) for p, r in matching if not r.get("collection_id")]
+if original_reports:
+    report_by_name = {p.name: p for p, r in original_reports}
     report_name = st.selectbox("Saved probe run", list(report_by_name))
     st.download_button("Export original probe JSON", report_by_name[report_name].read_bytes(),
                        file_name=report_name, mime="application/json")
