@@ -46,6 +46,9 @@ Imported files use content hashes as filenames; duplicate identical reports are
 read once. Repeated requests in separate runs are retained. Reports from other
 CSV hashes are excluded rather than silently attributed to the selected snapshot.
 The data directory is ignored by Git. Production artifacts are not committed.
+Generated analysis and observation exports use UTC timestamp-prefixed filenames
+and include a matching generated_at field (snapshot preparation time, not
+request time). Original probe exports retain their stored filenames and bytes.
 
 Metadata and SMART are separate observations. A response is verified when its
 raw UTF-8 body matches the recorded SHA-256, byte count and parsed JSON document.
