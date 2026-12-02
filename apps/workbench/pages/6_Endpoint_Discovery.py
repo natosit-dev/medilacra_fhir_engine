@@ -168,8 +168,11 @@ else:
                 if isinstance(obs.get("raw_body"), str):
                     with st.expander(f"Original {kind} response"):
                         st.code(obs["raw_body"], language="json")
-            st.download_button("Export observation set", json.dumps(entry, ensure_ascii=False, indent=2),
-                               file_name="endpoint-observation.json", mime="application/json")
+            observation_name, observation_json = analysis.export_json(
+                {**entry, "fhir_base_url": selected_url, "directory_sha256": directory_hash},
+                "endpoint-observation")
+            st.download_button("Export observation set", observation_json,
+                               file_name=observation_name, mime="application/json")
 
 st.divider()
 st.subheader("Comparative analysis")
@@ -192,11 +195,12 @@ if len(eligible) >= 2:
     a = analysis.valid_document(analysis.latest(index[left], "metadata"), "metadata")
     b = analysis.valid_document(analysis.latest(index[right], "metadata"), "metadata")
     st.json(analysis.compare(a, b))
-st.download_button("Export inventory and analysis JSON",
-                   json.dumps({"directory_sha256": directory_hash, "signature_version": analysis.SIGNATURE_VERSION,
-                               "counts": stats, "inventory": inventory, "release_counts": releases,
-                               "signature_counts": signatures}, ensure_ascii=False, indent=2),
-                   file_name="endpoint-analysis.json", mime="application/json")
+analysis_name, analysis_json = analysis.export_json(
+    {"directory_sha256": directory_hash, "signature_version": analysis.SIGNATURE_VERSION,
+     "counts": stats, "inventory": inventory, "release_counts": releases,
+     "signature_counts": signatures}, "endpoint-analysis")
+st.download_button("Export inventory and analysis JSON", analysis_json,
+                   file_name=analysis_name, mime="application/json")
 if matching:
     report_by_name = {p.name: p for p, r in matching}
     report_name = st.selectbox("Saved probe run", list(report_by_name))
