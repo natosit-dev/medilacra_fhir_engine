@@ -92,3 +92,76 @@ Dec 1 chat artifacts epic_endpoints.py v0.2 and epic_probe.py v0.1. Imported
 logic retained with small callable extraction, explicit selection and bounded
 public DNS checks; UI and analysis are new. No IRIS work or additional
 dependencies.
+
+
+## Bulk collection library — v0.2
+
+A separate terminal process runs the sequential collector. Streamlit reads
+checkpoints and displays collection progress; it does not start bulk work.
+The Collection manager displays the exact commands for the selected snapshot.
+First import previous probe JSON reports to avoid repeated requests.
+
+From apps/workbench, using an existing directory CSV:
+
+    python -m toolbench.epic_collect plan /path/to/endpoints.csv
+
+Planning is offline: it copies the exact CSV into a timestamped collection,
+creates a manifest, and checks for prior recorded discovery paths from the same
+directory hash. Inspect the pending/reused/uncertain counts before running.
+An unfinished campaign for the same snapshot must be resumed, not replanned.
+
+    python -m toolbench.epic_collect run /path/to/collection --confirm-public-discovery
+    python -m toolbench.epic_collect status /path/to/collection
+
+The explicit flag indicates the operator has reviewed applicable terms and
+has permission for this acquisition. One GET per standard discovery path
+(metadata and SMART), not one GET total per endpoint. Sequential, existing
+two-second delay, verified HTTPS, no credentials, retries, redirects, or
+clinical queries. A 429 or 503 records the response and pauses the campaign;
+the persisted Retry-After (minimum 60 seconds) must expire before manual resume.
+Do not run the standalone small-sample CLI concurrently.
+
+Storage:
+
+    data/endpoint_discovery/
+      directories/
+      observations/              # original small runs, imported and retained
+      collections/<UTC timestamp>-collection/
+        directory.csv            # exact frozen source bytes
+        manifest.json            # task identities and reused evidence references
+        observations/<task hash>-probe.json
+
+Each request is checkpointed before the network operation and atomically
+replaced after its response is recorded. In-flight intents left by interruption
+are uncertain, not retried, even when a new plan is created for the same
+snapshot. There is no exactly-once delivery guarantee across process crashes.
+Failed responses are terminal observations; an uncertain intent is not a
+successful or recorded response. Resume uses the same run command. A collection
+can finish with uncertainty. Inspect pending and uncertain separately.
+
+The manifest references reused local evidence files by absolute path and
+SHA-256; preserve the original library in place. Portable bundle export and
+relocation are deferred. The existing analysis interface groups the per-request
+files by collection and endpoint while retaining prior small runs separately.
+No duplicate copies of reused observations enter the analysis. A local OS
+file lock prevents overlapping bulk and Streamlit collection jobs.
+
+For the Dec 1 directory, 780 unique URLs imply 1,560 discovery paths. If the
+three original runs are imported, expect 20 paths reused and 1,540 pending
+(before any additional local observations). These are planning counts, not
+claims of reachability. Successful/unsuccessful collection counts describe
+newly recorded requests; reused and uncertain are separate counts.
+
+## Roadmap (not implemented)
+
+- Investigate ASTP/ONC Lantern's public endpoint data and available exports,
+  licensing, collection cadence, raw evidence availability and identifiers.
+- Add an offline Lantern directory/capability adapter if appropriate; compare
+  source provenance and coverage with independent observations.
+- Portable library export/relocation, longitudinal comparison and additional
+  directory sources when needed. IRIS and authenticated clinical tests remain
+  out of scope.
+
+Bulk tests use mocked requests only:
+
+    python -m pytest -q tests/test_endpoint_discovery.py tests/test_epic_collect.py
