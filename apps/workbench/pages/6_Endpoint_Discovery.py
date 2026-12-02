@@ -155,7 +155,8 @@ st.caption("GET metadata and SMART configuration only; verified TLS, no credenti
 if st.button("Collect selected endpoints", disabled=not selected or not confirmed):
     progress = st.empty()
     try:
-        result = probe.collect(snapshot, analysis.OBSERVATIONS, selected, progress=progress.info)
+        with bulk.collector_lock(analysis.DATA_ROOT):
+            result = probe.collect(snapshot, analysis.OBSERVATIONS, selected, progress=progress.info)
         st.session_state["discovery_last_run"] = result.name
         st.rerun()
     except Exception as exc:
