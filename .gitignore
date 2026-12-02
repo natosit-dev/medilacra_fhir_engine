@@ -221,3 +221,6 @@ __marimo__/
 
 # Accidental Git upload staging files
 apps/mvp0/.tmp.driveupload/
+
+# Local endpoint discovery snapshots and evidence
+apps/workbench/data/endpoint_discovery/
