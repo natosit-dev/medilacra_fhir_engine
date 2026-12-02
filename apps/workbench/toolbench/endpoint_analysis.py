@@ -92,11 +92,28 @@ def index_reports(reports, directory_hash):
     """Select reports for exact directory snapshot, keep all historical requests."""
     index = defaultdict(list)
     matching = [(path, r) for path, r in reports if r.get("source_csv_sha256") == directory_hash]
+    collection_entries = {}
     for path, report in matching:
         for entry in report["results"]:
             base = normalize(entry["fhir_base_url"])
-            index[base].append({"file": path.name, "started_at": report.get("started_at", ""),
-                                "status": report.get("status"), "observations": entry["observations"]})
+            collection_id = report.get("collection_id")
+            if collection_id:
+                key = (collection_id, base)
+                if key not in collection_entries:
+                    collection_entries[key] = {"file": collection_id, "collection_id": collection_id,
+                                               "started_at": report.get("started_at", ""),
+                                               "status": "collection", "observations": {}, "source_files": []}
+                    index[base].append(collection_entries[key])
+                item = collection_entries[key]
+                item["started_at"] = min(item["started_at"], report.get("started_at", ""))
+                item["source_files"].append(path.name)
+                for kind, obs in entry["observations"].items():
+                    previous = item["observations"].get(kind)
+                    if previous is None or obs.get("requested_at", "") > previous.get("requested_at", ""):
+                        item["observations"][kind] = obs
+            else:
+                index[base].append({"file": path.name, "started_at": report.get("started_at", ""),
+                                    "status": report.get("status"), "observations": entry["observations"]})
     for entries in index.values():
         entries.sort(key=lambda x: (x["started_at"], x["file"]))
     return dict(index), matching
