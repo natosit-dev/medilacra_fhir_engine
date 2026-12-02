@@ -121,3 +121,16 @@ def test_public_dns_rejects_private(monkeypatch):
                         lambda *a, **kw: [(None, None, None, None, ("127.0.0.1", 443))])
     with pytest.raises(ValueError):
         probe.public_dns(BASE)
+
+
+def test_export_timestamp():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 1, 23, 58, 14, 881027, tzinfo=timezone.utc)
+    payload = {"started_at": "original observation time", "counts": {"requests": 2}}
+    name, raw = analysis.export_json(payload, "endpoint-analysis", now=now)
+    assert name == "20261201T235814881027Z-endpoint-analysis.json"
+    assert json.loads(raw) == {**payload, "generated_at": now.isoformat()}
+    assert "generated_at" not in payload
+    observation_name, _ = analysis.export_json(payload, "endpoint-observation", now=now)
+    assert observation_name == "20261201T235814881027Z-endpoint-observation.json"
