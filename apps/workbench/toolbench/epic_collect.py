@@ -6,6 +6,7 @@ not automatically retried. No Streamlit dependency.
 """
 import argparse
 import json
+import os
 import ssl
 import time
 from contextlib import contextmanager
@@ -34,7 +35,7 @@ def collector_lock(root):
             f.write(b"0")
             f.flush()
         f.seek(0)
-        if __import__("os").name == "nt":
+        if os.name == "nt":
             import msvcrt
             try:
                 msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
@@ -77,13 +78,21 @@ def prior_requests(reports, directory_hash):
     for path, report in reports:
         if report.get("source_csv_sha256") != directory_hash:
             continue
+        digest = analysis.sha256(path.read_bytes())
+        if report.get("status") == "in_flight":
+            planned = report.get("planned_request") or {}
+            if planned.get("base") and planned.get("kind") in KINDS:
+                prior.setdefault((planned["base"], planned["kind"]),
+                                 {"file": str(path.resolve()), "file_sha256": digest,
+                                  "outcome": "uncertain"})
+            continue
         for entry in report["results"]:
             base = probe.normalize(entry["fhir_base_url"])
             for kind, obs in entry["observations"].items():
                 suffix = "/metadata" if kind == "metadata" else "/.well-known/smart-configuration"
                 if (obs.get("outcome") not in (None, "not_completed", "uncertain")
                         and obs.get("url") == base + suffix):
-                    prior[(base, kind)] = {"file": str(path.resolve()), "file_sha256": analysis.sha256(path.read_bytes()),
+                    prior[(base, kind)] = {"file": str(path.resolve()), "file_sha256": digest,
                                            "requested_at": obs.get("requested_at"), "http_status": obs.get("http_status"),
                                            "outcome": obs.get("outcome")}
     return prior
@@ -133,11 +142,13 @@ def plan(csv_path, root=analysis.DATA_ROOT, progress=print):
 
 def task_state(folder, task):
     if "reused" in task:
-        return "reused"
+        return "uncertain" if task["reused"].get("outcome") == "uncertain" else "reused"
     path = observation_path(folder, task)
     if not path.exists():
         return "pending"
     report = analysis.load_report(path.read_bytes())
+    if report.get("task_id") != task["id"]:
+        raise ValueError(f"Checkpoint task ID mismatch: {path}")
     if report.get("status") == "in_flight":
         return "uncertain"
     if report.get("status") != "complete":
@@ -194,8 +205,14 @@ def run(folder, progress=print, request_fn=None, sleep=time.sleep):
         for task in manifest["tasks"]:
             if task["id"] != analysis.sha256((task["base"] + "\n" + task["kind"]).encode()):
                 raise ValueError("Manifest task identity mismatch")
-        if manifest.get("resume_after") and datetime.now(timezone.utc) < datetime.fromisoformat(manifest["resume_after"]):
-            raise RuntimeError("Service backpressure: do not resume before " + manifest["resume_after"])
+        # A checkpoint can survive a crash before the manifest is updated.
+        pauses = [manifest["resume_after"]] if manifest.get("resume_after") else []
+        for path in (folder / "observations").glob("*-probe.json"):
+            recorded = analysis.load_report(path.read_bytes())
+            if recorded.get("resume_after"):
+                pauses.append(recorded["resume_after"])
+        if pauses and datetime.now(timezone.utc) < max(map(datetime.fromisoformat, pauses)):
+            raise RuntimeError("Service backpressure: do not resume before " + max(map(datetime.fromisoformat, pauses)).isoformat())
         # Reuse is tied to immutable source evidence. Do not silently re-probe if missing.
         checked = {}
         for task in manifest["tasks"]:
@@ -214,6 +231,8 @@ def run(folder, progress=print, request_fn=None, sleep=time.sleep):
         manifest.pop("resume_after", None)
         probe.save(folder / "manifest.json", manifest)
         try:
+            if pending:
+                sleep(DELAY)
             for i, task in enumerate(pending, 1):
                 base, kind = task["base"], task["kind"]
                 path = observation_path(folder, task)
@@ -221,7 +240,8 @@ def run(folder, progress=print, request_fn=None, sleep=time.sleep):
                           "task_id": task["id"], "started_at": probe.utc(),
                           "source_csv": str(snapshot), "source_csv_sha256": manifest["source_csv_sha256"],
                           "settings": manifest["settings"], "scope": manifest["scope"],
-                          "selected_count": 1, "status": "in_flight", "results": []}
+                          "selected_count": 1, "status": "in_flight", "results": [],
+                          "planned_request": {"base": base, "kind": kind}}
                 # Persist intent BEFORE any network operation. Never retry uncertain intent.
                 probe.save(path, report)
                 progress(f"[{i}/{len(pending)} pending] {kind} {base}")
@@ -230,11 +250,13 @@ def run(folder, progress=print, request_fn=None, sleep=time.sleep):
                                       "observations": {kind: obs}}]
                 report["status"] = "complete"
                 report["finished_at"] = probe.utc()
+                if obs.get("http_status") in (429, 503):
+                    report["resume_after"] = retry_after(obs.get("retry_after"))
                 probe.save(path, report)
                 progress(f"  HTTP {obs.get('http_status')} • {obs.get('outcome')}")
-                if obs.get("http_status") in (429, 503):
+                if report.get("resume_after"):
                     manifest["status"] = "paused_backpressure"
-                    manifest["resume_after"] = retry_after(obs.get("retry_after"))
+                    manifest["resume_after"] = report["resume_after"]
                     progress("Paused until at least " + manifest["resume_after"])
                     break
                 sleep(DELAY)
