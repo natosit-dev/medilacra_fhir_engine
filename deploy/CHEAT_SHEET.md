@@ -65,6 +65,37 @@ find /srv/medilacra/runs -maxdepth 3 -type f | sort
 - Output: `/srv/medilacra/runs/p18510_nat-50c0d9e8/`
 - Workspace: `/srv/medilacra/workspaces/nat-50c0d9e8/`
 
+## SHN credentials on the running instance (no rebuild)
+
+On local WSL terminal C, start an **independent SFTP tunnel** (requires configured SSH public/private keys; Ubuntu uses `ssh.socket`):
+
+```bash
+aws ssm start-session --profile shn-testing --region us-east-1 \
+  --target i-09b7b758d9e24926f \
+  --document-name AWS-StartPortForwardingSession \
+  --parameters '{"portNumber":["22"],"localPortNumber":["12022"]}'
+```
+
+WinSCP → **SFTP**, host `127.0.0.1`, port `12022`, user `ubuntu`, your approved Windows private SSH key. EC2 ED25519 fingerprint observed in a trusted shell on Dec 17: `SHA256:caHsOjZkVLqirtISJ10+XX0LT/KJiQICjskQgqHxFFA`. Compare fingerprints before trusting the server.
+
+The **SHN-issued secret JSON** lives on the EC2 host at:
+
+```text
+/srv/medilacra/workspaces/nat-50c0d9e8/state/secrets/shn-client.json
+```
+
+Server-side permissions: `state/secrets` mode `700` and `shn-client.json` mode `600`. **Do not paste or commit contents.**
+
+In Streamlit → **Operational Reality → Authentication**, set **SHN client JSON file path** to the **container-side** path:
+
+```text
+/workspace/state/secrets/shn-client.json
+```
+
+Confirm file recognition, then **Acquire/Prepare Credentials**. This is stored in per-browser-session state; it might need re-entry after a new session. No need to rerun `create nat`. Successful OAuth is independent of JSON presence.
+
+**Live evidence checkpoint:** Dec 17 TP-01 and TP-02 ZIPs contain OAuth token-acquired events, and test request/response archives passed manifest SHA-256 checks (20/20 and 12/12). **Both reference-suite test runs are overall FAIL**: TP-01 DTR relaunch HTTP 422; TP-02 CRD `doc-needed=admin` vs expected `no-doc`. See [full review](../docs/AWS_DEPLOYMENT_ACCEPTANCE_2026-12-17.md). Do not report them as test passes just because other steps returned HTTP 200.
+
 ## Recovery and guardrails
 
 - SSM **broken pipe**: reconnect; container often keeps running independently. Check status before restarting.
