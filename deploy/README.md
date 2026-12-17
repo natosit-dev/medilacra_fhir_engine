@@ -1,6 +1,6 @@
 # Medilacra private AWS instance MVP
 
-**Status:** Implementation plus offline tests; not yet deployed to EC2, built as a container, or validated against real SHN/IRIS endpoints. Deployment branch: `feat/aws-instance-mvp-20261120`.
+**Status (2026-12-17):** The **single-operator Medilacra EC2 instance is deployed and healthy**, reachable privately through SSM and tested with live SHN OAuth and CRD/DTR/PAS exchanges. The two exported reference test contracts have **overall FAIL** results; see [AWS deployment acceptance checkpoint](../docs/AWS_DEPLOYMENT_ACCEPTANCE_2026-12-17.md). Two-instance isolation, IRIS connectivity and AWS managed service integrations are **not yet accepted**. Deployment branch: `feat/aws-instance-mvp-20261120`.
 
 ## Harvested behavior
 
@@ -18,9 +18,9 @@ The application is still the unified Streamlit `app.py`, `unified/page_catalog.p
 
 **Storage:** `/srv/medilacra/workspaces/<instance-id>/` stores user input, caches, uploads and configuration; `/srv/medilacra/runs/p<port>_<instance-id>/` stores separate `workbench`, `shn`, `hl7`, `disco`, and `mvp0-logs` output paths via bind mounts. All runs are discoverable from one root while individual instances cannot write into one another's mounted directories. Host Docker administrators can still access them all. Existing experiment run IDs are preserved; the port is a human-readable path hint, not the identity key.
 
-## Initial installation on `shn-testing-medilacra`
+## Initial installation on `shn-testing-medilacra` (historical first-time procedure; do not repeat for daily use)
 
-Target EC2: `i-09b7b758d9e24926f`. Docker Engine/Compose host installation previously passed `hello-world`; that **does not** prove this new image builds.
+Target EC2: `i-09b7b758d9e24926f`. On 2026-12-16 the operator **successfully built** local image `medilacra-unified:mvp` using checkout SHA `c62c8473fea343e76eb3d233bf2fb9132dcbbdc2`, created instance `nat-50c0d9e8` and launched it on port `18510`. This block documents how that was established, **not a recommended daily start routine**.
 
 Work as an authorized **non-root** Docker operator; the manager refuses root execution so it doesn't accidentally run application containers as UID 0.
 
@@ -64,6 +64,18 @@ aws ssm start-session --profile shn-testing --region us-east-1 \
 
 WinSCP SFTP settings: host `127.0.0.1`, port `12022`, user `ubuntu`, authorized private key. Verify the SSH host-key fingerprint independently. Upload approved synthetic fixtures only to the assigned `workspaces/<instance-id>/uploads` path, and inspect evidence in `runs/`. Sharing the host `ubuntu` account does not provide OS-level user isolation. Session Manager does not log SSH/SFTP payloads.
 
+## Verified existing-instance SHN credential setup (2026-12-17)
+
+The working deployed instance `nat-50c0d9e8` was created **without** `--shn-client-file`, but it already has an isolated persistent `state` bind mount. The operator therefore did **not** recreate, rebuild, or modify the container to install credentials.
+
+1. Open local WSL SSM tunnel to the Medilacra EC2 SSH port using `AWS-StartPortForwardingSession`, remote port `22`, local port `12022`. Ubuntu 24.04 uses `ssh.socket` activation; `ssh.service inactive` is not a blocker if the socket is active and port 22 is listening.
+2. Use WinSCP SFTP `ubuntu@127.0.0.1:12022` with the **operator's authorized private key**. The host ED25519 key fingerprint observed on 2026-12-17 was `SHA256:caHsOjZkVLqirtISJ10+XX0LT/KJiQICjskQgqHxFFA`; verify against a trusted host session before accepting.
+3. Upload the existing privately issued `shn-client.json` from the operator's Windows/WSL file system to **EC2 host** `/srv/medilacra/workspaces/nat-50c0d9e8/state/secrets/shn-client.json`. Keep the directory mode `700` and set the file mode `600`. Do not copy actual contents to the Git repository, image, browser chat, or logs.
+4. From a running Streamlit browser session, go to **Operational Reality → Authentication** and select **container path** `/workspace/state/secrets/shn-client.json`. This is a different path than the EC2 host path, thanks to the existing `state` bind mount.
+5. First confirm the file has required `client_id` and `client_secret` keys, **then** separately acquire OAuth token. Two 2026-12-17 exported runs contain `auth.token.acquired` events; that is stronger evidence than merely seeing a file in the UI.
+
+The path entered on the Authentication page lives in Streamlit **session state**, not in the container's startup environment. A new browser session can require entering the path again. For auto-defaulting on fresh startup, deploy an explicit read-only secret mount with `SHN_CLIENT_FILE` in a **reviewed** instance configuration; do not recreate the existing instance casually.
+
 ## Credentials, logging and evidence boundaries
 
 An optional `--shn-client-file /secure/path/shn-client.json` during `create` requires a preprovisioned, mode-600 host file. It is mounted read-only to `/run/secrets/shn-client.json` and that **path**, not the secret, is exported as `SHN_CLIENT_FILE`. Retrieval and rotation from `shn-testing/` Secrets Manager are **not implemented yet**.
@@ -78,12 +90,12 @@ find /srv/medilacra/runs -maxdepth 3 -type f | sort
 python3 -m unittest discover -s deploy/tests -v
 ```
 
-## Real acceptance gates — not yet passed
+## Real acceptance gates — updated 2026-12-17
 
-1. Image builds at a frozen, clean Git SHA; inspect resolved dependencies, image contents and first private Streamlit health; rerun the original accepted offline tests and manually exercise the unified UI.
-2. Start two containers concurrently, exercise distinct SHN/Workbench test cases and identical filenames, verify separate DuckDB and artifact writes, stop/recreate each and verify persistence. Test two tabs within one instance explicitly.
-3. Transfer synthetic fixture and evidence ZIP with WinSCP via SSM, verify permissions and server host key.
-4. Verify scoped ECR, Secrets Manager, CloudWatch and evidence S3 operations; then verify actual SHN and IRIS test endpoints before making any connectivity claims. IRIS currently binds `52773` only to its own EC2 loopback.
-5. Complete a second-operator handoff and record outputs in the SHN AWS field log.
+1. **Partially PASS**: image built from a recorded host checkout SHA; six deployment wrapper tests passed; running private Streamlit health endpoint returned `ok`; human operator navigated the unified UI. Dependency freeze, image-digest pin and complete inside-container offline regression recheck are pending.
+2. **PENDING**: two-container concurrent isolation, separate DuckDB writers, persistence across a container restart and same-instance multi-tab race testing.
+3. **Partially PASS**: WinSCP/SFTP through SSM succeeded and operator transferred an SHN credential JSON with restrictive permissions; synthetic fixture exchange, different-user permissions and recovery tests remain pending.
+4. **Partially PASS**: SHN OAuth and live CRD/DTR/PAS transport/execution are confirmed by exported ZIP evidence, with important overall FAIL outcomes for TP-01 (DTR relaunch HTTP 422) and TP-02 (CRD expectation mismatch). **Pending**: scoped ECR, Secrets Manager, CloudWatch, evidence S3 and private IRIS payer/provider FHIR connectivity. The IRIS hosts previously bound port `52773` to loopback.
+5. **Partially PASS**: documented observed steps and reviewed artifact hashes in [2026-12-17 checkpoint](../docs/AWS_DEPLOYMENT_ACCEPTANCE_2026-12-17.md). A second-operator handoff remains pending.
 
 **Deliberately deferred:** web self-provisioning, identity proxy, autoscaling, background cohort workers, continuous folder monitoring, all-version log migration, multi-tenant security certification and complete PIQITT/DiScO standalone process deployment.
