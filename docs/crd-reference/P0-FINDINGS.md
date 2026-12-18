@@ -1,0 +1,57 @@
+# CRD 2.1.0 · P0 findings
+
+2026-12-18 · The Nerd → Red Star · **Hold P1.** The Engine can reproduce a synthetic order locally. The candidate payer source advertises 2.2, live discovery is unobserved, and the named external test path is unverified. No narrower gate has been approved.
+
+[Regression report and executable linkage probe](P0-REGRESSION.md) · [Pinned source inventory](SOURCE-INVENTORY.md) · [Decision log](DECISIONS-WORK-LOG.md)
+
+Engine baseline 8a372eb4e6d896c270d158bc80d199bd97257ef8, tested handoff b1651a79be800963140c339924530ebc84fc1ad2. Editable install and 17 root tests passed. Repository-wide collection still fails. Independent app runs found two MVP-0 failures and 40 passing Workbench tests. This qualifies a narrow offline starting point only.
+
+## Clinical slice and reuse
+
+Paths below are relative to src/connectathon unless stated otherwise. Keep the GPLv2 Engine sources in place.
+
+| File | Observed use and disposition |
+|---|---|
+| shn_provider/scenario.py, shn_scenarios/lumbar_fusion.json, shn_provider/scenario_registry.py | Load lumbar-fusion-auth, seed 43. Registry checks service and diagnosis against config. Keep no_rule_default and explicit_not_covered as alternatives. Do not inherit route 00301 authorization expectations. |
+| shn_mvp0.py, shn_lumbar_fusion.py | Reuse build_reality, lumbar override, reality_manifest and supporting_fhir. CPT 22633, ICD-10-CM M43.16. Preserve source state and generated snapshot. Faker date_of_birth is age-relative, so same-session equality does not establish cross-date reproducibility. Record generation date and Faker pin. |
+| shn_medilacra_crd.py, shn_provider/crd.py | Existing wrapper enforces the SHN identifier system. Reuse draft order construction concept, isolating the route substitution. Existing hookInstance repeats and is case-derived. Fixed patient, single Coverage resource and four fabricated empty searchsets cannot demonstrate query execution. |
+| shn_provider/test_case.py, shn_test_cases/tp01_00301_round_trip.json, negatives under shn_test_cases/, shn_provider/mutations.py | TP-01 is a multi-operation comparison fixture. Retain TN03 linkage and TN07 hook/service mismatch as negative candidates only. Check which assertion should fail before P2. |
+| shn_provider/summaries.py | summarize_crd counts actions/cards and flattens extension values by key. Later values can overwrite earlier ones. Reuse as secondary display only. |
+
+Probe confirmed context patient, order subject, Coverage beneficiary, order insurance and resource IDs agree. Source Coverage references the projected Organization. The adapter replaces it with a contained SHN Organization. Order transitions active → draft with the same ID. userId matches the encounter ordering provider ID, but the projection supplies neither a Practitioner nor an order requester. Resolve the provider and required profile references before claiming coherence. Do not publish the active copy of this draft as prior service history. Coverage has no period, so active status alone supplies no time-specific eligibility evidence.
+
+## Payer qualification
+
+DIET b5242c065b1a66b50130297a414e5267a6923bb9, config/reference-stack.json and deploy/lab/compose.yaml select hlseven/davinci-br-payer@sha256:6074aebc39929a00cf93c1efa28c227eb46aab2418afa208eb293133cb150d8c and CRD 2.2.1. scripts/prepare-lab-backend.sh builds local configuration for mounted IG packages. tests/lab/qualify_backend.py checks metadata, discovery and encounter-start-crd. docs/LAB-P1.md traces the pat013/cov013 encounter fixture. The [closeout](https://github.com/natosit-dev/DIET/tree/a10b4db6c69a64393cb0be8a993404e4d49a3041) is prior evidence for that bounded path only. No DIET peer changes or fixture transplant.
+
+DIET cites br-payer 09d794e202717b4f6c86823626d05eb8667f4010. Static inspection:
+
+- [OrderSignService.java](https://github.com/HL7-DaVinci/br-payer/blob/09d794e202717b4f6c86823626d05eb8667f4010/server/src/main/java/org/hl7/davinci/cdshooks/services/OrderSignService.java) declares order-sign-crd, userId, patientId and nonempty draftOrders, optional encounterId. Patient read and active Coverage search have different result shapes. Optional queries include encounter, roles, practitioner, histories and questionnaire responses.
+- [CdsServiceBase.java](https://github.com/HL7-DaVinci/br-payer/blob/09d794e202717b4f6c86823626d05eb8667f4010/server/src/main/java/org/hl7/davinci/cdshooks/shared/CdsServiceBase.java) declares davinci-crd.version **2.2** and checks Coverage and payer identification. No verified mapping from the synthetic plan to an accepted Organization identifier or rule for 22633. A package swap cannot establish 2.1 behavior.
+
+Source-to-image equivalence unverified. Docker unavailable. No running approved target supplied, no metadata, GET /cds-services, direct transaction or proxy observation. Default loopback binding cannot serve an external peer. Obtain a pinned 2.1-capable build and approved synthetic configuration. On a Docker host follow the pinned LAB-P1 preparation and qualification instructions separately as a control. Capture candidate digest, effective configuration, metadata, actual service IDs, versions and templates, payer identifier and matching test rule evidence. Verify direct reachability and separately confirm proxy access to the approved synthetic target. Keep local servers private. Reserve client exchange for P1.
+
+## Transport, evidence and rights
+
+- [Original MediLacra](https://github.com/natosit-dev/medilacra/tree/8306240f678d4444dd3e57e4f534477e24faff0d) connectathon/shn_provider/client.py requires paired HTTPS proxy URL and USER_KEY, restricts host, keeps OAuth separate and routes only CRD through the proxy. tests/test_shn_touchstone_transport.py passed eight mocked cases. Direct is default. No verified execution retrieval there. No root LICENSE found. Retain behavior as a test specification pending owner rights confirmation. No source copied.
+- Original connectathon/shn_provider/reference_suite.py and inherited apps/mvp0/connectathon/shn_provider/reference_suite.py represent the SHN workflow alternative with operation results and artifact indexing. Avoid its multi-stage orchestration. Select **one** inherited mechanism, apps/workbench/toolbench/transport.py TransportClient with logging.py RunLogger and JSON/hash helpers. Verify import isolation and auth.py, systems.py, safety.py dependencies before use. Existing endpoint discovery tests do not prove CDS discovery. Use existing requests dependency only in the experiment. No Streamlit, private workbench or second runner.
+- Require sensitive_headers to include USER_KEY. Default header masking alone is insufficient. Disable credential-bearing redirects, restrict target origins and sanitize URLs, errors, response headers and embedded tokens before persistence. Preserve exact safe serialized bodies or explicitly label redactions. If safe isolation requires shared app changes, return for review.
+- [br-provider](https://github.com/HL7-DaVinci/br-provider/tree/b9dcbdc523872a503046930fdae8e159fb68c0f4) frontend/src/hooks/use-cds-hooks.ts matches hook and uses service ID. frontend/src/lib/cds-prefetch.ts resolves templates in order with a resource pool, alternatives and dependent references. It can collapse failed fetches into null. Do not inherit first-Coverage fallback or lose failure reasons. Root MIT, retain notice if later authorized to copy. No TypeScript runtime needed.
+- Per [inventory](SOURCE-INVENTORY.md), DIET Apache-2.0 stays separate. Dali AGPLv3 and original core add no needed clinical capability. No imports from either, no payer source redistribution. Public visibility alone grants no project-specific clearance.
+
+[Touchstone peer guide](https://touchstone.aegis.net/touchstone/userguide/html/client-testing/index.html) describes proxy capture and assertions. Owner notes, approved account setup and workbook unavailable here. No authenticated calls. Obtain locally the named setup, test ID/version, roles, approved route, auth scopes, documented start/status/detail/assertion retrieval operations and sanitized example linking execution to assertion outcomes. Confirm manual versus API steps. Never commit account data. A mocked route or UI result cannot satisfy automated retrieval.
+
+## Initial client mapping and minimal proposal for review
+
+[Published STU 2.1 dependencies](https://hl7.org/fhir/us/davinci-crd/STU2.1/) identify CRD 2.1.0, FHIR R4 4.0.1 and CDS Hooks 2.0 plus CI references. Local IDs below are provisional. Workbook row reconciliation blocked pending read-only BR-Req-CRD-2-1-0.xlsx. Leave CSV untouched until verified. No external assertions executed.
+
+| ID and source section | Applicable behavior and gap | Proposed file after approval |
+|---|---|---|
+| C01 [Supported Hooks, order-sign](https://hl7.org/fhir/us/davinci-crd/STU2.1/hooks.html) | Hook 1.1 references a moving build. Verify snapshot and applicable order-select profiles. Complete drafts, omit selections, use fresh UUID per invocation. Partial projection only. | Factor pure draft projection in shn_medilacra_crd.py behind existing wrapper, preserve legacy behavior. |
+| C02 [Foundational Requirements, Prefetch](https://hl7.org/fhir/us/davinci-crd/STU2.1/foundation.html) | Prefetch clients must inspect actual discovery keys and queries. Limit Coverage to one for both prefetch and delegated access. Untested. | New apps/crd_reference/__main__.py for configuration and I/O. Select advertised compatible hook/service ID, stop on ambiguity. Query real seeded FHIR server with scoped access. Match order insurance explicitly or stop. |
+| C03 [Deviations, Additional prefetch capabilities](https://hl7.org/fhir/us/davinci-crd/STU2.1/deviations.html) | Foundation recommends enhanced support. Deviations specifies limited X-FHIR-Query for resource contexts. Prior results must precede dependents. Untested. | New src/connectathon/crd_prefetch.py only for pure template planning missing in Engine. Check context, %key, read/resolve/ofType, today/day offsets, token/date/reference searches, sort/count against observed needs. Flag unsupported syntax, cycles, missing inputs, failed queries and empty results separately. |
+| C04 [Coverage Information Response Type](https://hl7.org/fhir/us/davinci-crd/STU2.1/cards.html) and C01 | Support processing Coverage Information system action on every order-sign invocation. Summary alone insufficient. | Extend shn_provider/summaries.py with separate per-action interpretation keyed to order and coverage. Retain cards, suggestions, extensions, errors and before/after synthetic state. No DTR/PAS. |
+
+Use the same CLI and logger for manifest, revisions, environment, seed, timing, scenario snapshot, discovery, templates, queries/results, requests/responses and failures. Separate HTTP status, request checks, response processing, clinical expectations and independent assertions. Add tests/test_crd_reference.py for linkage, fresh IDs, ambiguous selection, dependency ordering, coverage discrimination, action targeting and secret exclusion. No new infrastructure or dependency proposed. Appointment-book deferred to P3, order-dispatch and remaining obligations deferred or untested, none waived.
+
+**Review request:** assess offline reuse, failures, source/version distinction and missing prerequisites. Keep gate closed pending evidence or explicit owner narrowing. No implementation, certification or conformance claim.
