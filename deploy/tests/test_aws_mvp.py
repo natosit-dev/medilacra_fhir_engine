@@ -32,6 +32,8 @@ class TestManager(unittest.TestCase):
             self.assertNotIn("/var/run/docker.sock", compose)
             self.assertNotIn("0.0.0.0:", compose)
             self.assertIn(str(runroot / "shn"), compose)
+            # Workbench and ePA must default to the existing mounted JSON path.
+            self.assertIn('SHN_CLIENT_FILE: "/workspace/state/secrets/shn-client.json"', compose)
         with self.assertRaisesRegex(ValueError, "already exists"):
             manager.create(self.root, "nat", "medilacra:test")
         with self.assertRaisesRegex(ValueError, "unavailable"):
@@ -69,6 +71,8 @@ class TestManager(unittest.TestCase):
         self.assertIn(":/run/secrets/shn-client.json:ro", compose)
         self.assertNotIn("dummy", compose)
         self.assertEqual(compose.count("SHN_CLIENT_FILE"), 1)
+        self.assertIn('SHN_CLIENT_FILE: "/run/secrets/shn-client.json"', compose)
+        self.assertNotIn('SHN_CLIENT_FILE: "/workspace/state/secrets/shn-client.json"', compose)
         with redirect_stdout(io.StringIO()) as out:
             manager.print_registry(self.root)
         self.assertNotIn(str(secret), out.getvalue())
