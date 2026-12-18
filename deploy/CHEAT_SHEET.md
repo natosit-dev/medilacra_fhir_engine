@@ -2,6 +2,16 @@
 
 **Working deployment:** EC2 `i-09b7b758d9e24926f` in `us-east-1`; instance `nat-50c0d9e8`, user `nat`, host port `18510`. Repository `~/medilacra_fhir_engine`, branch `feat/aws-instance-mvp-20261120`.
 
+## Windows one-click Streamlit access — new candidate (desktop smoke test pending)
+
+A native Windows launcher now lives in [`deploy/windows/`](windows/README.md), using the same Windows `shn-testing` SSO profile that successfully powers automatic WinSCP SFTP. It is **source-tested by Windows CI**, but is **not yet accepted on the operator's desktop**.
+
+- Download/extract the launcher package, then double-click `Open-Medilacra.cmd`.
+- The script checks SSO, starts the EC2 `18510→18510` SSM forward in a minimized console, waits for `/_stcore/health` and opens `http://127.0.0.1:18510`.
+- `Status-Medilacra.cmd` checks the managed tunnel; `Close-Medilacra-Tunnel.cmd` closes **only** that tunnel, not the EC2 container.
+- It refuses to take over an occupied local port that it did not create. Close any existing manual `18510` tunnel before the first test.
+- If this desktop test fails, use the manual WSL procedure below as fallback. No Docker rebuild or access-policy change is required.
+
 ## Everyday reconnect
 
 ### 1. Local WSL terminal A - connect to EC2
