@@ -1,8 +1,28 @@
 # Medilacra — one-click Windows Streamlit launcher
 
-**Status (2026-12-18): FIRST DESKTOP LAUNCH FAILED.** The initial launcher version created a Windows AWS process but **did not establish a listening port** on `127.0.0.1:18510`. Operator screenshots show TCP connect failure and an unhealthy state, not a working tunnel. The first launcher also hid AWS/SSM console error output. A diagnostic revision now exposes that console and rejects elevation. **Its actual Windows SSM forwarding behavior remains unverified.** No EC2 resources were altered.
+**Status (2026-12-18): DIRECT NATIVE WINDOWS AWS SSM FORWARDING + STREAMLIT HEALTH VERIFIED; FIRST SCRIPTED DESKTOP LAUNCH FAILED.** The initial launcher version created a Windows AWS process but **did not establish a listening port** on `127.0.0.1:18510`. Operator screenshots show TCP connect failure and an unhealthy state, not a working tunnel. The first launcher also hid AWS/SSM console error output. A diagnostic revision now exposes that console and rejects elevation. **Its actual Windows SSM forwarding behavior remains unverified.** No EC2 resources were altered.
 
 This launcher uses your **native Windows AWS CLI**, Session Manager plugin, and Windows SSO profile `shn-testing` to open the existing private Medilacra Streamlit application at `http://127.0.0.1:18510`. It is designed to maintain an SSM tunnel in a separate Windows AWS console, rather than require manual WSL tunneling or logging into EC2. The diagnostic version keeps the AWS window visible until we verify the desktop behavior.
+
+## Confirmed access path (2026-12-18) — preferred until launcher is approved
+
+From **ordinary Windows PowerShell** (not WSL and not Administrator):
+
+```powershell
+aws ssm start-session --target i-09b7b758d9e24926f --document-name AWS-StartPortForwardingSession --parameters portNumber=18510,localPortNumber=18510 --profile shn-testing --region us-east-1
+```
+
+**Operator-confirmed output:** `Starting session with SessionId...`, `Port 18510 opened...`, `Waiting for connections...`. In another Windows PowerShell console, `curl.exe -fsS http://127.0.0.1:18510/_stcore/health` returned **`ok`**, and SSM logged `Connection accepted`. This proves Windows AWS CLI → SSM forwarding → healthy Streamlit, but **does not validate the unsigned custom launcher**.
+
+For everyday convenience **without running downloaded scripts**, create a Windows Desktop shortcut **locally** using New → Shortcut, with this target:
+
+```text
+C:\Windows\System32\cmd.exe /k aws ssm start-session --target i-09b7b758d9e24926f --document-name AWS-StartPortForwardingSession --parameters portNumber=18510,localPortNumber=18510 --profile shn-testing --region us-east-1
+```
+
+Name it `Medilacra SSM`. The target uses built-in Windows cmd.exe to invoke the **exact proven native AWS command**. The console stays open for session duration and shows errors if the session drops. Add a normal browser bookmark to `http://127.0.0.1:18510` (optionally pin it to your bookmarks bar). Start the shortcut, wait until it reports the port opened, then open the bookmark. That is **two clicks without a bespoke unsigned launcher**, and no new AWS resources. If Windows endpoint protection blocks a locally created shortcut, follow organization guidance; do not bypass it using elevation.
+
+Do not start two forwards to `18510` simultaneously. Closing the shortcut console ends the local tunnel, **not** the EC2 container. The original custom `.cmd`/PowerShell launcher remains experimental and must not be represented as accepted.
 
 ## First-time setup
 
@@ -50,7 +70,7 @@ In **ordinary, non-Administrator PowerShell**, after `aws sso login --profile sh
 aws ssm start-session --target i-09b7b758d9e24926f --document-name AWS-StartPortForwardingSession --parameters portNumber=18510,localPortNumber=18510 --profile shn-testing --region us-east-1
 ```
 
-This command is a **diagnostic** until proved on the operator machine. If it connects, leave it running and use another PowerShell window to check:
+**Verified on the operator's Windows desktop 2026-12-18.** If it connects, leave it running and use another PowerShell window to check:
 
 ```powershell
 Test-NetConnection 127.0.0.1 -Port 18510
