@@ -2,7 +2,19 @@
 
 **Working deployment:** EC2 `i-09b7b758d9e24926f` in `us-east-1`; instance `nat-50c0d9e8`, user `nat`, host port `18510`. Repository `~/medilacra_fhir_engine`, branch `feat/aws-instance-mvp-20261120`.
 
-## Windows one-click Streamlit access — new candidate (desktop smoke test pending)
+## Verified Windows Streamlit forwarding (2026-12-18)
+
+**PASS:** ordinary Windows PowerShell using the native AWS CLI established SSM remote `18510` → local `18510`, and `curl.exe -fsS http://127.0.0.1:18510/_stcore/health` returned `ok`.
+
+```powershell
+aws ssm start-session --target i-09b7b758d9e24926f --document-name AWS-StartPortForwardingSession --parameters portNumber=18510,localPortNumber=18510 --profile shn-testing --region us-east-1
+```
+
+Leave the window open; browser `http://127.0.0.1:18510`. To eliminate manual typing, create a **local desktop shortcut** to `C:\Windows\System32\cmd.exe` with the full AWS command appended; see [Windows runbook](windows/README.md). A browser bookmark is convenient. No Administrator required.
+
+**NOT ACCEPTED:** The custom unsigned `Open-Medilacra.cmd` launcher failed to create a local listener during initial desktop testing. Windows Smart App Control blocked direct execution; do not run it elevated or disable endpoint protection. The updated candidate source has only offline CI validation.
+
+## Legacy Windows launcher (experimental, not accepted)
 
 A native Windows launcher now lives in [`deploy/windows/`](windows/README.md), using the same Windows `shn-testing` SSO profile that successfully powers automatic WinSCP SFTP. It is **source-tested by Windows CI**, but is **not yet accepted on the operator's desktop**.
 
