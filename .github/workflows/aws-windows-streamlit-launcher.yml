@@ -1,0 +1,41 @@
+name: Medilacra Windows Streamlit launcher
+
+on:
+  push:
+    paths:
+      - 'deploy/windows/**'
+      - '.github/workflows/aws-windows-streamlit-launcher.yml'
+  pull_request:
+    paths:
+      - 'deploy/windows/**'
+      - '.github/workflows/aws-windows-streamlit-launcher.yml'
+
+jobs:
+  windows-launcher-offline:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell launcher (no AWS calls)
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'deploy/windows/Medilacra.ps1').Path,
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.ToString() }
+            exit 1
+          }
+          Write-Host 'PowerShell parser: PASS'
+      - name: Status and close without tunnel or AWS
+        shell: powershell
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'medilacra-offline-test'
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File deploy/windows/Medilacra.ps1 status
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File deploy/windows/Medilacra.ps1 close
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Host 'Offline status/close: PASS'
