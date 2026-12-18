@@ -121,13 +121,15 @@ The **SHN-issued secret JSON** lives on the EC2 host at:
 
 Server-side permissions: `state/secrets` mode `700` and `shn-client.json` mode `600`. **Do not paste or commit contents.**
 
-In Streamlit → **Operational Reality → Authentication**, set **SHN client JSON file path** to the **container-side** path:
+**New deployment default (source updated 2026-12-18):** the instance manager generates `SHN_CLIENT_FILE=/workspace/state/secrets/shn-client.json` in Compose for instances using the state mount. The *already-running* `nat` container will keep the old default until its existing generated Compose file is edited and the container is safely recreated. One-time rollout: [deployment README](README.md#one-time-fix-make-the-existing-server-json-the-startup-default-2026-12-18).
+
+For immediate use **before** applying that one-time change, in Streamlit → **Operational Reality → Authentication**, set **SHN client JSON file path** to the **container-side** path:
 
 ```text
 /workspace/state/secrets/shn-client.json
 ```
 
-Confirm file recognition, then **Acquire/Prepare Credentials**. This is stored in per-browser-session state; it might need re-entry after a new session. No need to rerun `create nat`. Successful OAuth is independent of JSON presence.
+Confirm file recognition, then **Acquire/Prepare Credentials**. Before the one-time Compose update, this selection is stored in per-browser-session state. After applying the default, new sessions should prefill the correct path. No need to rerun `create nat`. Successful OAuth is independent of JSON presence.
 
 **Live evidence checkpoint:** Dec 17 TP-01 and TP-02 ZIPs contain OAuth token-acquired events, and test request/response archives passed manifest SHA-256 checks (20/20 and 12/12). **Both reference-suite test runs are overall FAIL**: TP-01 DTR relaunch HTTP 422; TP-02 CRD `doc-needed=admin` vs expected `no-doc`. See [full review](../docs/AWS_DEPLOYMENT_ACCEPTANCE_2026-12-17.md). Do not report them as test passes just because other steps returned HTTP 200.
 
