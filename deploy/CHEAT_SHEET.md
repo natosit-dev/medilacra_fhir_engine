@@ -67,16 +67,29 @@ find /srv/medilacra/runs -maxdepth 3 -type f | sort
 
 ## SHN credentials on the running instance (no rebuild)
 
-On local WSL terminal C, start an **independent SFTP tunnel** (requires configured SSH public/private keys; Ubuntu uses `ssh.socket`):
+**Working direct WinSCP connection (2026-12-18):** Save a Windows WinSCP site as `Medilacra AWS (SSM)`. No manually supervised local SSH tunnel is needed.
 
-```bash
-aws ssm start-session --profile shn-testing --region us-east-1 \
-  --target i-09b7b758d9e24926f \
-  --document-name AWS-StartPortForwardingSession \
-  --parameters '{"portNumber":["22"],"localPortNumber":["12022"]}'
+| WinSCP setting | Value |
+| --- | --- |
+| Protocol | `SFTP` |
+| Host | `i-09b7b758d9e24926f` |
+| Port | `22` (NOT `12022`) |
+| User | `ubuntu` |
+| SSH private key | Existing authorized Windows `.ppk`; never commit |
+| Advanced → Connection → Proxy | `Local` |
+| DNS lookup at proxy end | `Yes` |
+
+Local proxy command:
+
+```text
+aws ssm start-session --target %host --document-name AWS-StartSSHSession --parameters "portNumber=%port" --profile shn-testing --region us-east-1
 ```
 
-WinSCP → **SFTP**, host `127.0.0.1`, port `12022`, user `ubuntu`, your approved Windows private SSH key. EC2 ED25519 fingerprint observed in a trusted shell on Dec 17: `SHA256:caHsOjZkVLqirtISJ10+XX0LT/KJiQICjskQgqHxFFA`. Compare fingerprints before trusting the server.
+**Windows prerequisites:** Native Windows AWS CLI + Session Manager plugin, separately configured Windows `shn-testing` SSO profile. Authenticate from **Windows PowerShell** with `aws sso login --profile shn-testing` when expired. In WinSCP, click the saved site and Login; WinSCP starts the SSH-over-SSM transport. Confirm EC2 ED25519 host key against `SHA256:caHsOjZkVLqirtISJ10+XX0LT/KJiQICjskQgqHxFFA`.
+
+**Fallback only:** Old WinSCP site `127.0.0.1:12022` with Proxy=None requires a separate **local WSL** `AWS-StartPortForwardingSession` tunnel `12022→22`. Do not use that local port for the new proxy.
+
+The operator confirmed connected SFTP directory listing on 2026-12-18. Details and troubleshooting: [Windows WinSCP SSM checkpoint](../docs/AWS_WINSCP_SSM_DIRECT_ACCESS_2026-12-18.md).
 
 The **SHN-issued secret JSON** lives on the EC2 host at:
 
