@@ -62,6 +62,12 @@ function Test-AppHealth {
     }
 }
 
+function Test-Administrator {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
 function Require-WindowsAws {
     foreach ($program in @('aws.exe', 'session-manager-plugin.exe')) {
         if (-not (Get-Command $program -ErrorAction SilentlyContinue)) {
@@ -92,8 +98,13 @@ try {
         $active = Get-ActiveTunnel
         if ($null -ne $active) {
             Write-Host "Managed SSM tunnel process: $($active.Process.Id)" -ForegroundColor Green
-            if (Test-AppHealth) { Write-Host "Medilacra responding: $AppUrl" -ForegroundColor Green }
-            else { Write-Warning 'The managed SSM process exists, but Medilacra is not answering its health endpoint.' }
+            if (-not (Test-LocalPort)) {
+                Write-Warning "AWS process exists, but Windows port $AppPort is NOT LISTENING. SSM forwarding was not established. Inspect AWS output directly from ordinary Windows PowerShell; this is not an application health check."
+            } elseif (Test-AppHealth) {
+                Write-Host "Medilacra responding: $AppUrl" -ForegroundColor Green
+            } else {
+                Write-Warning "Local port $AppPort is listening, but Streamlit health is failing. Check target port and EC2 app health."
+            }
         } else {
             Write-Host 'No managed Medilacra SSM tunnel is running.' -ForegroundColor Yellow
             if (Test-LocalPort) {
@@ -116,11 +127,21 @@ try {
         exit 0
     }
 
+    # Action=open. Never require elevation for a user-scoped SSO profile.
+    # If Windows Smart App Control blocks the downloaded launcher, it needs an
+    # approved signed/trusted distribution; running as Administrator is not a fix.
+    if (Test-Administrator) {
+        throw "Do not run as Administrator. The Windows shn-testing SSO profile belongs to your ordinary user session. Use a normal PowerShell window; ask IT for a signed/approved launcher if Windows app protection blocks the file."
+    }
+
     # Action=open. Reuse only a tunnel this launcher can verify belongs to us.
     $active = Get-ActiveTunnel
     if ($null -ne $active) {
         if (-not (Test-AppHealth)) {
-            throw "The managed tunnel exists, but $HealthUrl is not healthy. Run Status-Medilacra.cmd; check the EC2 container if necessary."
+            if (-not (Test-LocalPort)) {
+                throw "AWS launcher process $($active.Process.Id) is running, but Windows port $AppPort is NOT LISTENING. SSM failed before forwarding. Close the stale launcher with 'close', then run the documented AWS CLI command in normal PowerShell to see the actual error."
+            }
+            throw "Windows port $AppPort is listening, but $HealthUrl is not healthy. Check the EC2 Streamlit container and port-forward target."
         }
         Write-Host 'Existing managed Medilacra tunnel is healthy.' -ForegroundColor Green
         if (-not $NoBrowser) { Start-Process $AppUrl }
@@ -137,8 +158,9 @@ try {
         New-Item -Path $StateDir -ItemType Directory -Force | Out-Null
     }
     $command = Get-Command 'aws.exe' -ErrorAction Stop
-    # AWS CLI/Session Manager are launched in their own MINIMIZED Windows console;
-    # that process keeps the forwarding session alive independently of this script.
+    # Until a real Windows desktop end-to-end smoke test passes, keep the SSM
+    # console visible so IAM/CLI/plugin failures are not silently hidden.
+    # When working, the operator can minimize that window; closing it ends the tunnel.
     # Values intentionally contain no spaces, avoiding Windows argument quoting issues.
     $ssmArgs = @(
         'ssm', 'start-session',
@@ -148,8 +170,9 @@ try {
         '--profile', $AwsProfile,
         '--region', $AwsRegion
     )
-    Write-Host "Connecting through SSM to Medilacra EC2 $Ec2InstanceId on port $AppPort..."
-    $process = Start-Process -FilePath $command.Source -ArgumentList $ssmArgs -WindowStyle Minimized -PassThru
+    Write-Host "Starting Windows AWS SSM to EC2 $Ec2InstanceId; local port $AppPort..."
+    Write-Host "The separate AWS window is deliberately VISIBLE for diagnostics. Do not close it if the tunnel works." -ForegroundColor Yellow
+    $process = Start-Process -FilePath $command.Source -ArgumentList $ssmArgs -WindowStyle Normal -PassThru
     $state = @{
         schema_version = '1.0'
         pid = $process.Id
@@ -163,21 +186,36 @@ try {
     $state | ConvertTo-Json | Set-Content -LiteralPath $StateFile -Encoding UTF8
 
     $healthy = $false
+    $everListening = $false
     for ($i = 0; $i -lt 45; $i++) {
-        if ($process.HasExited) { break }
-        if (Test-AppHealth) { $healthy = $true; break }
+        $process.Refresh()
+        if ($process.HasExited) {
+            Write-Warning "AWS CLI exited with code $($process.ExitCode) before a healthy Streamlit response. Read the AWS window's error output."
+            break
+        }
+        if (Test-LocalPort) {
+            $everListening = $true
+            if (Test-AppHealth) { $healthy = $true; break }
+        }
+        if ($i % 5 -eq 0) {
+            if ($everListening) { Write-Host "SSM local port is listening; waiting for Streamlit health ($i seconds)..." }
+            else { Write-Host "Waiting for SSM port $AppPort to listen ($i seconds)..." }
+        }
         Start-Sleep -Seconds 1
     }
     if (-not $healthy) {
         $active = Get-ActiveTunnel
         if ($null -ne $active) { End-Tunnel $active }
         Remove-Item -LiteralPath $StateFile -Force -ErrorAction SilentlyContinue
-        throw 'SSM tunnel started but Medilacra did not become healthy. The tunnel was closed; check Windows SSO, IAM/SSM and the EC2 container health. No EC2 changes were made.'
+        if (-not $everListening) {
+            throw "AWS process started but port $AppPort NEVER LISTENED. Check the visible AWS window for IAM denial, argument/SSM plugin errors, or an expired/incorrect Windows SSO profile. No EC2 changes were made."
+        }
+        throw "SSM port $AppPort listened, but Streamlit did not return HTTP 200 'ok'. Check the EC2 container's health before any restart. No EC2 changes were made."
     }
 
     Write-Host "Medilacra is healthy: $AppUrl" -ForegroundColor Green
     if (-not $NoBrowser) { Start-Process $AppUrl }
-    Write-Host 'The SSM tunnel runs in a minimized console; use Close-Medilacra-Tunnel.cmd to stop it.'
+    Write-Host 'The tunnel remains in the separate AWS console (you can minimize it). Closing that window stops browser access, not EC2 Docker.'
     exit 0
 } catch {
     Write-Error $_.Exception.Message
