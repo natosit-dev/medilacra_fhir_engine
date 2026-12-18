@@ -1,16 +1,17 @@
 # Medilacra — one-click Windows Streamlit launcher
 
-**Status: implementation candidate — Windows end-to-end launch has not yet been tested on the operator's desktop.** It does not alter any EC2 resources.
+**Status (2026-12-18): FIRST DESKTOP LAUNCH FAILED.** The initial launcher version created a Windows AWS process but **did not establish a listening port** on `127.0.0.1:18510`. Operator screenshots show TCP connect failure and an unhealthy state, not a working tunnel. The first launcher also hid AWS/SSM console error output. A diagnostic revision now exposes that console and rejects elevation. **Its actual Windows SSM forwarding behavior remains unverified.** No EC2 resources were altered.
 
-This launcher uses your **native Windows AWS CLI**, Session Manager plugin, and Windows SSO profile `shn-testing` to open the existing private Medilacra Streamlit application at `http://127.0.0.1:18510`. It maintains an SSM tunnel in a minimized Windows console instead of requiring you to copy AWS commands into WSL or log into EC2.
+This launcher uses your **native Windows AWS CLI**, Session Manager plugin, and Windows SSO profile `shn-testing` to open the existing private Medilacra Streamlit application at `http://127.0.0.1:18510`. It is designed to maintain an SSM tunnel in a separate Windows AWS console, rather than require manual WSL tunneling or logging into EC2. The diagnostic version keeps the AWS window visible until we verify the desktop behavior.
 
 ## First-time setup
 
 1. Confirm Windows PowerShell runs `aws --version`, `session-manager-plugin --version`, and `aws sts get-caller-identity --profile shn-testing` (run `aws sso login --profile shn-testing` if necessary).
 2. Put all launcher files into one folder on Windows (for example `C:\Users\Spooky\Tools\Medilacra`). Do not install the Windows launcher on EC2 or run it from WSL.
-3. Double-click **`Open-Medilacra.cmd`**. It checks SSO, launches the SSM forward in its own minimized console, polls the Streamlit health endpoint for up to 45 seconds, and opens the browser on success.
-4. Future access: double-click the same file. It recognizes an existing managed tunnel, rather than opening another.
-5. Make a Windows desktop shortcut to `Open-Medilacra.cmd` if convenient.
+3. **First verify the native Windows AWS SSM command in ordinary PowerShell** (below); this isolates AWS/IAM/plugin errors before trying the launcher. The launcher itself is **unsigned**: if Windows Smart App Control blocks it, don't use Run as Administrator or disable security. An approved code-signed distribution is needed for an unattended Windows shortcut.
+4. Once the direct command is proven and the launcher has been approved by endpoint security, run **`Open-Medilacra.cmd`** as an ordinary user. The diagnostic revision launches SSM in a **visible console** so errors can be read, polls port-listening and Streamlit health separately, and opens the browser only after health succeeds.
+5. Later access: run the same approved launcher to reuse a verified managed tunnel. A process ID alone does **not** establish forwarding. An SSM error can leave a stale process/registry entry.
+6. A desktop shortcut is a later acceptance step, after endpoint protection and actual AWS/SSM transport have been validated.
 
 ## Commands
 
@@ -35,11 +36,30 @@ PowerShell equivalent:
 - Tunnel: AWS's `AWS-StartPortForwardingSession`, remote EC2 port `18510` → Windows `127.0.0.1:18510`. No public Streamlit listener, VPN, or new infrastructure.
 - Uses the existing `medilacra-nat-50c0d9e8` container. It does **not** start/rebuild/recreate Docker. Docker has `restart: unless-stopped` in its Compose config; if the container has been explicitly stopped, handle recovery through the existing EC2 instance-manager CLI.
 - Session state contains only a process ID, creation time and nonsecret target metadata under `%LOCALAPPDATA%\Medilacra\streamlit-ssm.json`. Never stores AWS tokens, SHN JSON, SSH keys, or log payloads.
-- The managed SSM session is attached to a minimized console. If Windows/SSM terminates it (including session timeout), relaunch the shortcut. The wrapper does **not** promise an always-on reconnect service.
+- The diagnostic SSM session runs in a visible Windows AWS console. Keep it open while using the browser; minimize it when working. A successful `aws.exe` process start **does not** establish a forwarded TCP listener. The wrapper does **not** promise always-on reconnect.
 - The launcher refuses an existing local port occupied by another/untracked process, and verifies process ID + process start time + command line before trying to reuse or close its own session.
 - A local health response verifies Streamlit is responding, **not** an authenticated SHN test or complete application conformance.
 - WinSCP SFTP has its own independently verified automatic `AWS-StartSSHSession` proxy; this launcher is **only for Streamlit**.
-- Running unsigned local PowerShell scripts is allowed through the `.cmd` wrapper's **process-only** execution policy setting. Review the script before running; do not enable a persistent global execution policy bypass.
+- The launcher is **unsigned**. Windows Smart App Control / enterprise application-control policies may block it. **Do not run as Administrator to bypass the block and do not disable security protections.** Obtain an approved signed distribution or use the direct, vendor-supplied AWS CLI command from ordinary PowerShell while the launcher is undergoing approval. The original `.cmd` wrapper included a process-scoped execution policy flag; it does not override Smart App Control or certify the script as trusted.
+
+## Known-good diagnostic: run AWS directly on Windows first
+
+In **ordinary, non-Administrator PowerShell**, after `aws sso login --profile shn-testing` as needed:
+
+```powershell
+aws ssm start-session --target i-09b7b758d9e24926f --document-name AWS-StartPortForwardingSession --parameters portNumber=18510,localPortNumber=18510 --profile shn-testing --region us-east-1
+```
+
+This command is a **diagnostic** until proved on the operator machine. If it connects, leave it running and use another PowerShell window to check:
+
+```powershell
+Test-NetConnection 127.0.0.1 -Port 18510
+curl.exe -fsS http://127.0.0.1:18510/_stcore/health
+```
+
+Expected when working: TCP connection succeeds and health returns `ok`. If the CLI reports `AccessDenied`, invalid `--parameters`, SSM failure, or any other error, preserve the **error text only**, not tokens. The earlier failed launcher **did not listen** on the local port. If AWS works directly but the launcher fails, the launcher is the defect; do not change the EC2 app or authorized SSH keys.
+
+**Important:** The previous attempt ran the unsigned launcher as Administrator after Windows app protection blocked double-click execution. Elevation was not needed for the requested AWS operation and could select a different Windows user profile or SSO cache. The diagnostic revision explicitly rejects elevated `open`.
 
 ## Failure handling
 
