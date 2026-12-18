@@ -175,7 +175,14 @@ def compose_text(root: Path, record: dict) -> str:
         '      MEDILACRA_DB_PATH: "/opt/medilacra/apps/mvp0/data/medilacra.duckdb"',
     ]
     if secret:
+        # Explicit, read-only host credential mount takes precedence.
         lines.append('      SHN_CLIENT_FILE: "/run/secrets/shn-client.json"')
+    else:
+        # Default for this per-instance deployment: the pre-existing state
+        # bind mount makes the operator's private JSON available without
+        # copying it into the image or sharing it with other instances.
+        # The user can still select another file in Streamlit session state.
+        lines.append('      SHN_CLIENT_FILE: "/workspace/state/secrets/shn-client.json"')
     lines.extend([
         '    volumes:',
         *[f'      - {yaml_string(str(host) + ":" + str(container) + (":ro" if secret and str(host) == secret else ":rw"))}' for host, container in volumes],
