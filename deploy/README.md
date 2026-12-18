@@ -81,6 +81,48 @@ The working deployed instance `nat-50c0d9e8` was created **without** `--shn-clie
 
 The path entered on the Authentication page lives in Streamlit **session state**, not in the container's startup environment. A new browser session can require entering the path again. For auto-defaulting on fresh startup, deploy an explicit read-only secret mount with `SHN_CLIENT_FILE` in a **reviewed** instance configuration; do not recreate the existing instance casually.
 
+## One-time fix: make the existing server JSON the startup default (2026-12-18)
+
+The deployment manager now **generates** `SHN_CLIENT_FILE: "/workspace/state/secrets/shn-client.json"` for an instance that uses its per-instance state mount, unless an explicit `--shn-client-file` read-only mount was configured (in which case the default remains `/run/secrets/shn-client.json`). **No secret is embedded** in the generated Compose or image: this is only the absolute container-side path. The unified Auth Workbench already honors `SHN_CLIENT_FILE` as its first-priority default. Local standalone runs still use their pre-existing local-file fallbacks when `SHN_CLIENT_FILE` isn't set.
+
+**Existing running instance `nat-50c0d9e8` is NOT automatically updated** by changing the Git branch: it has a pre-existing generated `compose.yaml`. Apply the following **once**, during an acceptable brief Streamlit interruption, on Medilacra EC2 as the authorized non-root `ubuntu` Docker operator:
+
+```bash
+cd ~/medilacra_fhir_engine
+# Update source if desired, but this does not rewrite generated Compose.
+git pull --ff-only
+
+COMPOSE=/srv/medilacra/workspaces/nat-50c0d9e8/compose.yaml
+test -s /srv/medilacra/workspaces/nat-50c0d9e8/state/secrets/shn-client.json
+cp -a "$COMPOSE" "$COMPOSE.bak.$(date -u +%Y%m%dT%H%M%SZ)"
+nano "$COMPOSE"
+```
+
+Under the `medilacra:` service's existing `environment:` mapping, insert exactly **one** line alongside `MEDILACRA_DB_PATH` and `MEDILACRA_INSTANCE_ID`:
+
+```yaml
+      SHN_CLIENT_FILE: "/workspace/state/secrets/shn-client.json"
+```
+
+Then validate and apply the **configuration change** (without building an image or assigning a new user/port):
+
+```bash
+docker compose -p ml-nat-50c0d9e8 -f "$COMPOSE" config -q
+python3 deploy/instance_manager.py start nat
+python3 deploy/instance_manager.py status nat
+curl -fsS http://127.0.0.1:18510/_stcore/health && echo
+```
+
+Compose will recreate the existing container if needed to apply the environment change, interrupting active Streamlit browser sessions but retaining the same instance identity and mounted files. Do **not** use `create nat`, `docker compose down -v`, or `docker volume prune`. Check the mounted file and configured **path only**, without printing credentials:
+
+```bash
+docker exec medilacra-nat-50c0d9e8 sh -c 'test -r "$SHN_CLIENT_FILE" && echo "SHN credential path readable"'
+```
+
+Reopen the browser through its existing SSM tunnel and navigate to **Operational Reality → Authentication** in a **new browser session**. It should initially display `/workspace/state/secrets/shn-client.json` with the valid-file status; independently test OAuth acquisition. If a previous Streamlit session selected another path, that session-state override can remain until the browser session is reset.
+
+**Rollback:** stop and diagnose if the config validation or recreation fails. Restore the newest `compose.yaml.bak.*` *only after identifying the intended backup*, validate with `docker compose config -q`, then run the existing instance manager `start nat` again. This change is not yet evidenced as applied on EC2 merely by the source/CI commit.
+
 ## Credentials, logging and evidence boundaries
 
 An optional `--shn-client-file /secure/path/shn-client.json` during `create` requires a preprovisioned, mode-600 host file. It is mounted read-only to `/run/secrets/shn-client.json` and that **path**, not the secret, is exported as `SHN_CLIENT_FILE`. Retrieval and rotation from `shn-testing/` Secrets Manager are **not implemented yet**.
