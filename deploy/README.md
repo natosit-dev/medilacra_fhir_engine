@@ -51,18 +51,23 @@ aws ssm start-session --profile shn-testing --region us-east-1 \
 
 Browse to `http://localhost:18510`. The second operator should use a separate port and SSM tunnel, e.g. `18511`.
 
-## WinSCP/SFTP from Windows
+## WinSCP/SFTP from Windows — automatic SSM proxy (verified 2026-12-18)
 
-After installing an authorized SSH public key for the EC2 `ubuntu` account, use a second **local WSL** tunnel:
+**Preferred method:** WinSCP saved Windows site named `Medilacra AWS (SSM)`. Uses Windows-native AWS CLI / Session Manager plugin and the Windows `shn-testing` SSO profile; **no separately running WSL SSH tunnel required**.
 
-```bash
-aws ssm start-session --profile shn-testing --region us-east-1 \
-  --target i-09b7b758d9e24926f \
-  --document-name AWS-StartPortForwardingSession \
-  --parameters '{"portNumber":["22"],"localPortNumber":["12022"]}'
+- Protocol: SFTP; host: `i-09b7b758d9e24926f`; port: `22`; username: `ubuntu`; key: previously authorized private Windows `.ppk`.
+- Advanced → Connection → Proxy: `Local`; DNS at proxy end: `Yes`.
+- Local proxy command:
+
+```text
+aws ssm start-session --target %host --document-name AWS-StartSSHSession --parameters "portNumber=%port" --profile shn-testing --region us-east-1
 ```
 
-WinSCP SFTP settings: host `127.0.0.1`, port `12022`, user `ubuntu`, authorized private key. Verify the SSH host-key fingerprint independently. Upload approved synthetic fixtures only to the assigned `workspaces/<instance-id>/uploads` path, and inspect evidence in `runs/`. Sharing the host `ubuntu` account does not provide OS-level user isolation. Session Manager does not log SSH/SFTP payloads.
+When SSO expires, authenticate from **Windows PowerShell** with `aws sso login --profile shn-testing`, then open the saved WinSCP connection. Confirm SSH host key with a separately trusted host fingerprint. The operator's screenshot shows successful SFTP-3 access to the remote per-instance secrets directory. **This is private SSH-over-SSM, not permanent VPC access, and does not open a public port.**
+
+**Fallback:** Previous WSL `AWS-StartPortForwardingSession` to EC2 port `22`, local port `12022`; WinSCP site `127.0.0.1:12022` with **Proxy=None**. Do not confuse the port `12022` from the fallback with remote SSH port `22` in the automatic proxy site.
+
+See [2026-12-18 WinSCP checkpoint](../docs/AWS_WINSCP_SSM_DIRECT_ACCESS_2026-12-18.md) for prerequisites, observed failures, verification boundary and audit/security caveats. This SFTP change does **not** remove the separate `18510` Streamlit SSM browser tunnel.
 
 ## Verified existing-instance SHN credential setup (2026-12-17)
 
