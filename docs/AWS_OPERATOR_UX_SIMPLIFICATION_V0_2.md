@@ -1,7 +1,7 @@
 # Medilacra on AWS — operator workflow simplification v0.2
 
 **Date:** 2026-12-17  
-**Status:** **PROPOSAL / BUILD HANDOFF**, not yet implemented. Existing hosted instance is functioning; no live host, Docker, SSH, or credential settings were modified by authoring this note.
+**Status:** Windows Streamlit one-click launcher **implemented on the feature branch** as of 2026-12-18; Windows CI syntax + offline status/close PASS. **Real AWS SSM/browser desktop acceptance remains pending.** The broader v0.2 workflow improvements below remain a roadmap. Existing hosted instance is functioning; no live host, Docker, SSH, or credential settings were modified by authoring this note.
 
 ## Purpose and design boundary
 
@@ -63,7 +63,7 @@ Don't claim that the client JSON being discovered implies successful OAuth. The 
 
 ## Recommended build increments and stop lines
 
-**P0 / 1 small workflow PR:** implement the WSL `medilacra` launcher, config, mocked tests, and one command install into `~/bin`. Demonstrate `medilacra open` opening the already-running EC2 Streamlit app, optionally using a Windows shortcut afterwards. Then implement `files` and `admin` using identical instance identity. **No new server-side service.**
+**P0 / Streamlit Windows candidate BUILT, live validation PENDING:** native Windows shortcut and PowerShell launcher are in [`deploy/windows/`](../deploy/windows/README.md). It uses the already-authorized Windows AWS CLI, SSM plugin and Windows SSO profile, manages a minimized SSM forwarding process, validates local health, and opens the browser. Windows CI parses the script and runs offline status/close without AWS. A real operator desktop smoke test is required before marking P0 accepted. The old WSL CLI proposal and `admin`/`files` commands can be deferred: WinSCP SFTP has separately succeeded using native Windows SSM proxy. **No new server-side service.**
 
 **P0.5 / 1 configuration PR:** implement/update existing instance secret-path defaults through managed Compose config, with rollback and no source-code image rebuild. Prove new browser sessions find the file and OAuth still works. Do not overwrite existing SSH/JSON configuration or copy any actual credentials into Git.
 
