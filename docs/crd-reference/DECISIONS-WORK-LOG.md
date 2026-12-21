@@ -19,3 +19,16 @@ Tested b1651a79be800963140c339924530ebc84fc1ad2, docs-only delta from D01. [Comm
 - D08 (proposed): preserve lumbar-fusion-auth seed 43 with explicit provider and payer qualification. Prefer inherited Workbench transport and logging alone. No external source copied.
 - D09 (gate recommendation): hold P1. Candidate source advertises 2.2. Docker, verified 2.1 service, covered fixture, reachable synthetic peer, named setup/API evidence and workbook mapping outstanding. No local server exposure, external clinical transaction, account access or raw evidence publication.
 - [Findings and Red Star review scope](P0-FINDINGS.md) record static versus observed results, license boundaries, local obligation IDs and proposed files. No architecture approval inferred. Owner and independent review pending.
+
+
+## 2026-12-21 — Radiant Control · scope/gate revision for Red Star
+
+Reviewed The Nerd's committed findings and regression report at `6b4db38b55d5128f6fb49bb42ef9ab7b488efa34`; no independent rerun performed. Nat requested updated plan and assignment for Red Star review, not implementation. Historical results and original P0 acceptance criteria remain preserved.
+
+- D10 (revision proposed for review; narrows D07/D09): accept P0 as an investigation only after independent review and owner acceptance; split remaining payer qualification into P0.1. No blanket requirement for a green unrelated repo suite; retain all observed failures and gate on new or relevant regressions.
+- D11 (proposed): P0.1 qualification must precede P1: immutable candidate/source-build provenance, defensible CRD 2.1 version evidence beyond IG label, approved directly reachable service, observed order-sign discovery and viable fixture/coverage mapping. Do not create a replacement payer or change DIET. If not achievable, report blocked.
+- D12 (proposed): move external reachability, named setup and Touchstone execution/assertion API prerequisites to P2. Preserve independent evaluation and detected negative case as later exit requirements; do not reduce them to mock or HTTP success.
+- D13 (proposed reuse selection): lumbar-fusion-auth seed 43, existing Engine clinical projections/request builder with reference corrections at P1, inherited Workbench transport/logger (verify safe isolation); prior Touchstone route behavior in P2; DIET deployment method only. No new framework, UI, clinical model or source vendoring.
+- D14: workbook and AEGIS notes supplied privately by Nat when available; public annotations only where verified and authorized, IG normative authority. Outstanding reconciliation is recorded, not treated as performed.
+
+Docs-only revision: [design/build plan v0.2](DESIGN-BUILD-PLAN.md), [P0.1 assignment](NERD-P0.1-ASSIGNMENT.md) and handoff. No runtime changes, deployments, access requests, external testing, private documents or new conformance claims. Red Star review pending; P0.1 and P1 both on hold until explicitly authorized by Nat.

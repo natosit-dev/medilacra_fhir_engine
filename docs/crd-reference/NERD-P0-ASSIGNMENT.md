@@ -1,4 +1,6 @@
-# Assignment for The Nerd — P0
+# Assignment for The Nerd — P0 (historical)
+
+**Status as of 2026-12-21:** investigation delivered at `6b4db38b55d5128f6fb49bb42ef9ab7b488efa34`; independent review pending. The original assignment below is preserved for review against the completed work. The proposed next task is [P0.1 payer qualification](NERD-P0.1-ASSIGNMENT.md), governed by the revised v0.2 plan and pending Red Star review and Nat's authorization. No P1 implementation authorized.
 
 Repository: natosit-dev/medilacra_fhir_engine
 Branch: feature/crd-2.1-reference
