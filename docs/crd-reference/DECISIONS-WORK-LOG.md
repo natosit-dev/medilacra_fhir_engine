@@ -32,3 +32,12 @@ Reviewed The Nerd's committed findings and regression report at `6b4db38b55d5128
 - D14: workbook and AEGIS notes supplied privately by Nat when available; public annotations only where verified and authorized, IG normative authority. Outstanding reconciliation is recorded, not treated as performed.
 
 Docs-only revision: [design/build plan v0.2](DESIGN-BUILD-PLAN.md), [P0.1 assignment](NERD-P0.1-ASSIGNMENT.md) and handoff. No runtime changes, deployments, access requests, external testing, private documents or new conformance claims. Red Star review pending; P0.1 and P1 both on hold until explicitly authorized by Nat.
+
+## 2026-12-21 — The Nerd · P0.1 qualification blocked
+
+Nat's instruction to proceed applied to the revised assignment at 84be4fd3b9ddfcb643bad983c9ac933b1e1150d8. No independent acceptance inferred. [Qualification evidence and replay](P0.1-FINDINGS.md) record source pins, commands, exit statuses, anonymous Git TLS exception and fixture analysis.
+
+- D15 (recommendation): hold P1. Earlier br-payer f99fdd3 merits observation only. Another revision installs 2.1.0 while advertising 2.2. Docker build exit 127, no direct observations. Engine 17 and Workbench 40 tests passed after dependency preparation. Prior unrelated failures remain recorded.
+- D16 (owner decision pending): no bundled lumbar-fusion rule identified. Obtain a matching known-rule configuration or explicitly revise the experiment. Do not substitute a conditional fallback for positive rule evidence. Private reconciliation pending, no restricted inputs committed.
+
+No runtime, DIET, fixture or CSV changes. Return to Red Star for review.
