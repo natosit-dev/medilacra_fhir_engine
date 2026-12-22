@@ -48,3 +48,13 @@ Initial C01–C04 and logging reconciliation recorded privately. Original checks
 
 - D17: Nat deferred synthetic host work. D15 and D16 remain open. No deployment, endpoint access or P1 work.
 - [STU 2.1 Supported Hooks](https://hl7.org/fhir/us/davinci-crd/STU2.1/hooks.html) distinguishes client minimum support from primary-hook response duties. Preserve project priorities. [Prefetch](https://hl7.org/fhir/us/davinci-crd/STU2.1/foundation.html) limits Coverage access per invocation. Review [controlling hook invocation](https://hl7.org/fhir/us/davinci-crd/STU2.1/deviations.html) when more than one coverage is relevant. Track discovery-to-payload verification independently of external assertion coverage.
+
+## 2026-12-22 — Radiant Control · second Red Star review recorded
+
+Red Star reviewed `3004d67a90f0eb1895127144da479278a31df4fd` and recommended accepting P0.1 investigation findings while deferring the unmet qualification gate. Radiant Control checked the pinned source and public IG/API documentation; see the [review addendum](P0.1-FINDINGS.md#2026-12-22--second-independent-review-addendum). No independent runtime execution or private annotation review.
+
+- D18 (candidate limitation): f99fdd3 warns/selects the first of multiple prefetched Coverages rather than rejecting them as required for multiple accessible Coverages. Record the static discrepancy; no payer patch or conformance-oracle claim. Client single-Coverage selection applies to both prefetch and delegated access.
+- D19 (fixture research): PT is appointment-book only; hospital beds has an order-sign coverage trigger and may merit separate positive-control investigation if authorized. Verify actual fixture coding/identity/rule match before use. D16 unresolved; no new scenario approved.
+- D20 (P2 preparation): official automation API documents named setup, status, execution/script detail and alternative FHIR TestReport retrieval. Account-specific access/assertions remain unverified. Preserve discovery-to-query-to-result-to-payload evidence; proposed mismatched synthetic Patient negative control remains unexecuted.
+- Gate recommendation unchanged: D15 qualification unmet/deferred, D16 open, D17 host work deferred, P1 on hold. P0.1 investigation findings favorable on independent review, pending owner acceptance; no architecture work, deployment, fixture substitution, runtime changes or merge.
+
