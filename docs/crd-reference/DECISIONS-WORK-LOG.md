@@ -1,0 +1,60 @@
+# Decision and work log
+
+## 2026-12-17 — setup and approved scope
+
+- D01: Engine is the primary repository; no new repository. Branch feature/crd-2.1-reference starts from main `8a372eb4e6d896c270d158bc80d199bd97257ef8`.
+- D02: Target CRD 2.1.0 provider/client, order-sign first, appointment-book second; other obligations explicitly tracked.
+- D03: Reuse MediLacra synthetic clinical realities/FHIR projections, existing request builder, historical Touchstone proxy, and DIET deployment approach. No new platform. CLI first.
+- D04: Source workbook remains unchanged; annotations separate; IG normative authority; external results preserved and claims scoped.
+- D05: Engine domain/execution boundaries retained; proposed apps/crd_reference placement subject to P0 file-level inspection. No repository-wide refactor.
+- D06: Public destination with GPLv2 root; source rights and licensing require review. No cross-repo source copied at setup; immutable candidate references recorded instead. Existing Engine files inherited unchanged. Private workbook, account details, notes and evidence excluded.
+- D07: P0 first, Red Star review before P1. Payer CRD 2.1 compatibility, Touchstone setup/API and source reuse rights unresolved.
+
+Setup work: inspected repository package boundaries, candidate source revisions, public/private visibility and root license headers. Created feature branch and handoff documents. No tests executed, no runtime changes, no API calls to Touchstone, no deployment or conformance results. Future entries should record date, revision, actor, commands, expected/observed results, decisions and evidence paths. Do not claim readiness beyond demonstrated evidence.
+
+## 2026-12-18 — The Nerd · P0 investigation
+
+Tested b1651a79be800963140c339924530ebc84fc1ad2, docs-only delta from D01. [Commands and sanitized results](P0-REGRESSION.md) include the Git transport exception, diagnostic app dependencies and isolated runs. Expected editable install and regression baseline. Install succeeded, root-wide pytest stopped at collection twice. Root tests 17 passed, Workbench 40 passed, MVP-0 122 passed and two failed, separate historical proxy tests 8 passed. No fixes or test changes.
+
+- D08 (proposed): preserve lumbar-fusion-auth seed 43 with explicit provider and payer qualification. Prefer inherited Workbench transport and logging alone. No external source copied.
+- D09 (gate recommendation): hold P1. Candidate source advertises 2.2. Docker, verified 2.1 service, covered fixture, reachable synthetic peer, named setup/API evidence and workbook mapping outstanding. No local server exposure, external clinical transaction, account access or raw evidence publication.
+- [Findings and Red Star review scope](P0-FINDINGS.md) record static versus observed results, license boundaries, local obligation IDs and proposed files. No architecture approval inferred. Owner and independent review pending.
+
+
+## 2026-12-21 — Radiant Control · scope/gate revision for Red Star
+
+Reviewed The Nerd's committed findings and regression report at `6b4db38b55d5128f6fb49bb42ef9ab7b488efa34`; no independent rerun performed. Nat requested updated plan and assignment for Red Star review, not implementation. Historical results and original P0 acceptance criteria remain preserved.
+
+- D10 (revision proposed for review; narrows D07/D09): accept P0 as an investigation only after independent review and owner acceptance; split remaining payer qualification into P0.1. No blanket requirement for a green unrelated repo suite; retain all observed failures and gate on new or relevant regressions.
+- D11 (proposed): P0.1 qualification must precede P1: immutable candidate/source-build provenance, defensible CRD 2.1 version evidence beyond IG label, approved directly reachable service, observed order-sign discovery and viable fixture/coverage mapping. Do not create a replacement payer or change DIET. If not achievable, report blocked.
+- D12 (proposed): move external reachability, named setup and Touchstone execution/assertion API prerequisites to P2. Preserve independent evaluation and detected negative case as later exit requirements; do not reduce them to mock or HTTP success.
+- D13 (proposed reuse selection): lumbar-fusion-auth seed 43, existing Engine clinical projections/request builder with reference corrections at P1, inherited Workbench transport/logger (verify safe isolation); prior Touchstone route behavior in P2; DIET deployment method only. No new framework, UI, clinical model or source vendoring.
+- D14: workbook and AEGIS notes supplied privately by Nat when available; public annotations only where verified and authorized, IG normative authority. Outstanding reconciliation is recorded, not treated as performed.
+
+Docs-only revision: [design/build plan v0.2](DESIGN-BUILD-PLAN.md), [P0.1 assignment](NERD-P0.1-ASSIGNMENT.md) and handoff. No runtime changes, deployments, access requests, external testing, private documents or new conformance claims. Red Star review pending; P0.1 and P1 both on hold until explicitly authorized by Nat.
+
+## 2026-12-21 — The Nerd · P0.1 qualification blocked
+
+Nat's instruction to proceed applied to the revised assignment at 84be4fd3b9ddfcb643bad983c9ac933b1e1150d8. No independent acceptance inferred. [Qualification evidence and replay](P0.1-FINDINGS.md) record source pins, commands, exit statuses, anonymous Git TLS exception and fixture analysis.
+
+- D15 (recommendation): hold P1. Earlier br-payer f99fdd3 merits observation only. Another revision installs 2.1.0 while advertising 2.2. Docker build exit 127, no direct observations. Engine 17 and Workbench 40 tests passed after dependency preparation. Prior unrelated failures remain recorded.
+- D16 (owner decision pending): no bundled lumbar-fusion rule identified. Obtain a matching known-rule configuration or explicitly revise the experiment. Do not substitute a conditional fallback for positive rule evidence. Private reconciliation pending, no restricted inputs committed.
+
+No runtime, DIET, fixture or CSV changes. Return to Red Star for review.
+
+## 2026-12-22 — The Nerd · P0.1 requirements follow-up
+
+Initial C01–C04 and logging reconciliation recorded privately. Original checksums verified unchanged. No private content or annotations published. Public CSV remains a template. No test execution or conformance claim.
+
+- D17: Nat deferred synthetic host work. D15 and D16 remain open. No deployment, endpoint access or P1 work.
+- [STU 2.1 Supported Hooks](https://hl7.org/fhir/us/davinci-crd/STU2.1/hooks.html) distinguishes client minimum support from primary-hook response duties. Preserve project priorities. [Prefetch](https://hl7.org/fhir/us/davinci-crd/STU2.1/foundation.html) limits Coverage access per invocation. Review [controlling hook invocation](https://hl7.org/fhir/us/davinci-crd/STU2.1/deviations.html) when more than one coverage is relevant. Track discovery-to-payload verification independently of external assertion coverage.
+
+## 2026-12-22 — Radiant Control · second Red Star review recorded
+
+Red Star reviewed `3004d67a90f0eb1895127144da479278a31df4fd` and recommended accepting P0.1 investigation findings while deferring the unmet qualification gate. Radiant Control checked the pinned source and public IG/API documentation; see the [review addendum](P0.1-FINDINGS.md#2026-12-22--second-independent-review-addendum). No independent runtime execution or private annotation review.
+
+- D18 (candidate limitation): f99fdd3 warns/selects the first of multiple prefetched Coverages rather than rejecting them as required for multiple accessible Coverages. Record the static discrepancy; no payer patch or conformance-oracle claim. Client single-Coverage selection applies to both prefetch and delegated access.
+- D19 (fixture research): PT is appointment-book only; hospital beds has an order-sign coverage trigger and may merit separate positive-control investigation if authorized. Verify actual fixture coding/identity/rule match before use. D16 unresolved; no new scenario approved.
+- D20 (P2 preparation): official automation API documents named setup, status, execution/script detail and alternative FHIR TestReport retrieval. Account-specific access/assertions remain unverified. Preserve discovery-to-query-to-result-to-payload evidence; proposed mismatched synthetic Patient negative control remains unexecuted.
+- Gate recommendation unchanged: D15 qualification unmet/deferred, D16 open, D17 host work deferred, P1 on hold. P0.1 investigation findings favorable on independent review, pending owner acceptance; no architecture work, deployment, fixture substitution, runtime changes or merge.
+
