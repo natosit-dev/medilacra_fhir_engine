@@ -41,3 +41,10 @@ Nat's instruction to proceed applied to the revised assignment at 84be4fd3b9ddfc
 - D16 (owner decision pending): no bundled lumbar-fusion rule identified. Obtain a matching known-rule configuration or explicitly revise the experiment. Do not substitute a conditional fallback for positive rule evidence. Private reconciliation pending, no restricted inputs committed.
 
 No runtime, DIET, fixture or CSV changes. Return to Red Star for review.
+
+## 2026-12-22 — The Nerd · P0.1 requirements follow-up
+
+Initial C01–C04 and logging reconciliation recorded privately. Original checksums verified unchanged. No private content or annotations published. Public CSV remains a template. No test execution or conformance claim.
+
+- D17: Nat deferred synthetic host work. D15 and D16 remain open. No deployment, endpoint access or P1 work.
+- [STU 2.1 Supported Hooks](https://hl7.org/fhir/us/davinci-crd/STU2.1/hooks.html) distinguishes client minimum support from primary-hook response duties. Preserve project priorities. [Prefetch](https://hl7.org/fhir/us/davinci-crd/STU2.1/foundation.html) limits Coverage access per invocation. Review [controlling hook invocation](https://hl7.org/fhir/us/davinci-crd/STU2.1/deviations.html) when more than one coverage is relevant. Track discovery-to-payload verification independently of external assertion coverage.
