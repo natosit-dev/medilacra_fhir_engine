@@ -58,3 +58,7 @@ Red Star reviewed `3004d67a90f0eb1895127144da479278a31df4fd` and recommended acc
 - D20 (P2 preparation): official automation API documents named setup, status, execution/script detail and alternative FHIR TestReport retrieval. Account-specific access/assertions remain unverified. Preserve discovery-to-query-to-result-to-payload evidence; proposed mismatched synthetic Patient negative control remains unexecuted.
 - Gate recommendation unchanged: D15 qualification unmet/deferred, D16 open, D17 host work deferred, P1 on hold. P0.1 investigation findings favorable on independent review, pending owner acceptance; no architecture work, deployment, fixture substitution, runtime changes or merge.
 
+## 2026-12-28 — Nat · local payer controls
+
+- D21 (observed) — Host work resumed. The [Dec 28 runtime report](P0.1-RUNTIME.md) supersedes the earlier Docker availability block. CRD 2.1.0 installation, discovery and five active plans observed. E0250 at ages 66 and 76 returned covered in both runs, with administrative documentation and two questionnaires only at 66. Local verification reported 22/22 OK. Identical assertion IDs require separate run correlation.
+- D22 (proposed) — Review the hospital bed pair as a P1 control. D16 lumbar fusion mapping remains open. D18 still applies. Pending independent review and owner decision on P1. No provider client or external evaluation was exercised.
