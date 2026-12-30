@@ -56,7 +56,24 @@ In order-sign-execution.log lines 4–26, the local server and request fhirServe
 | Skipped | Encounter lacked context.encounterId. |
 | Additional access | Lines 27–36 show a search through prefetch for the payor reference, then local HTTP reads of Organization/cms and Practitioner/full. |
 
-Later direct probes returned 200 for the Organization and Practitioner and 404 for the Patient, Coverage and draft order. These probes describe the later state only. The log does not establish which returned fields affected CQL. Control B's retrieval path and the full evidence archive remain unreviewed.
+Later direct probes returned 200 for the Organization and Practitioner and 404 for the Patient, Coverage and draft order. These probes describe the later state only. The full evidence archive still awaits independent audit.
+
+### Dec 28 control B (age 76) and comparison
+
+In order-sign-over70-execution.log lines 4–24 the local and requested FHIR bases again coincide. Both runs flagged six missing keys and followed the same sequence of five requests against the payer's own FHIR server. Both skipped Encounter after the device search because the template could not resolve.
+
+| Operation | A log lines | B log lines |
+|---|---|---|
+| ServiceRequest search | 9–13 | 9–11 |
+| Practitioner/full read, version 1 | 14–16 | 12–14 |
+| DeviceRequest search | 17–19 | 15–17 |
+| Encounter skipped | 20 | 18 |
+| MedicationRequest search | 21–23 | 19–21 |
+| PractitionerRole search | 24–26 | 22–24 |
+| Check seven prefetch keys for Organization/cms | 27–33 | 25–31 |
+| Read Organization/cms, then Practitioner/full again | 35–36 | 32–33 |
+
+The observed search parameters match. The four search Bundles have different IDs across runs. Neither excerpt establishes their contents, which fields CQL used, or why a second Practitioner read occurred. The matching sequence strengthens the age comparison while leaving independence of provider retrieval untested.
 
 ### P1 implication
 
