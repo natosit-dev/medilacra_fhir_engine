@@ -62,3 +62,17 @@ Red Star reviewed `3004d67a90f0eb1895127144da479278a31df4fd` and recommended acc
 
 - D21 (observed) — Host work resumed. The [Dec 28 runtime report](P0.1-RUNTIME.md) supersedes the earlier Docker availability block. CRD 2.1.0 installation, discovery and five active plans observed. E0250 at ages 66 and 76 returned covered in both runs, with administrative documentation and two questionnaires only at 66. Local verification reported 22/22 OK. Identical assertion IDs require separate run correlation.
 - D22 (proposed) — Review the hospital bed pair as a P1 control. D16 lumbar fusion mapping remains open. D18 still applies. Pending independent review and owner decision on P1. No provider client or external evaluation was exercised.
+
+## 2026-12-30 — P0.1 reconciliation and P1 proposal
+
+Nat relayed Red Star's favorable Dec 28 review of [PR #5](https://github.com/natosit-dev/medilacra_fhir_engine/pull/5). The reviewer compared the fixture, plan and CQL to the reported behavior. No independent replay or raw evidence audit. This entry records review and proposed dispositions, without granting owner acceptance.
+
+- D15 / D17 / D19 — The local build and two rule executions supersede the host block. Recommend qualification only for the E0250 pair after [closeout](DESIGN-BUILD-PLAN.md). No general CRD version determination from discovery.
+- D16 — Preserve lumbar fusion unchanged and defer rule matching.
+- D18 — Retain the static multiple-Coverage discrepancy. No runtime reproduction or upstream modification.
+- D20 — Keep named Touchstone runs, assertion retrieval and mutation testing in P2.
+- D21 / D22 — Recommend accepting reported outcomes and using this pair as the first control. The archive was unavailable here. Original verification remains owner-reported.
+- D23 (proposed) — Preserve the payer assertion ID verbatim. [CRDHelpers](https://github.com/HL7-DaVinci/br-payer/blob/f99fdd3872fe7811c0fad9d21448652c6133296d/library/common/CRDHelpers.cql#L139-L143) uses prefix, date and Coverage ID. The repeated value is expected and cannot distinguish invocations. Correlate with run ID and fresh hookInstance.
+- D24 (proposed) — Carry DeviceRequest identity through reality, projection, insurance, draft, action and stored order. Leave legacy ServiceRequest scenarios intact.
+- D25 — Current scope ends with P2. No appointment-book phase, SHN or Smart Trust integration.
+- [Provider investigation](PROVIDER-FHIR.md) recommends evaluating local IRIS first and DIET's pinned Candle image if needed. Neither has qualified for this experiment. P1 remains on hold.
