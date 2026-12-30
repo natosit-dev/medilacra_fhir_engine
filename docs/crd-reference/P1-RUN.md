@@ -50,3 +50,15 @@ Initial targeted checks on a partial checkout of a66e33a plus this change, Pytho
 - python -m pytest -q tests/test_crd_reference.py — 25 passed using synthetic data and mocked HTTP.
 - From apps/workbench, python -m pytest -q tests/test_workbench_core.py — 16 passed.
 - Preview produced two source snapshots. The [historical regression baseline](P0-REGRESSION.md) covers broader suites that were not rerun here. Live IRIS transactions, actual payer acceptance, server-side provenance and P2 assertions remain unverified.
+
+## Dec 30 · First live qualification stopped at Coverage
+
+Owner-reported run at 72038fc completed the seed transaction, individual read-backs and discovery-driven Patient read. The Coverage search returned both expected policies plus the cancelled and other-patient controls, all marked match. The subsequent ten GETs each returned the same four IDs, including the nonexistent patient query. Single-filter failures rule out an AND vs OR explanation alone. Root cause open. No order-sign was submitted.
+
+From the Engine root with the local IRIS variables set, run this against the existing synthetic EPALAB state only. Substitute the original qualification directory name for RUN_ID.
+
+```bash
+python -m apps.crd_reference.coverage_probe RUN_ID
+```
+
+The probe reads EPALAB metadata, then compares default GET, strict GET and strict form POST to the FHIR _search route. The unknown parameter is intentional. Current fixture expectations are primary + alt for the original query, off alone for cancelled, and no matches for missing or other-cancelled. Inspect row identities and OperationOutcome issues, not only totals. The probe reports the first page and preserves logical responses under ~/crd-p1-diagnostics. Completion means collection finished. It never qualifies the provider, creates records or contacts the payer. The new probe test plus the original 25 CRD tests passed with mocked HTTP.
