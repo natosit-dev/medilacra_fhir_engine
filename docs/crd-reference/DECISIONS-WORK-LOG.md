@@ -76,3 +76,10 @@ Nat relayed Red Star's favorable Dec 28 review of [PR #5](https://github.com/nat
 - D24 (proposed) — Carry DeviceRequest identity through reality, projection, insurance, draft, action and stored order. Leave legacy ServiceRequest scenarios intact.
 - D25 — Current scope ends with P2. No appointment-book phase, SHN or Smart Trust integration.
 - [Provider investigation](PROVIDER-FHIR.md) recommends evaluating local IRIS first and DIET's pinned Candle image if needed. Neither has qualified for this experiment. P1 remains on hold.
+
+## 2026-12-30 — P1 implementation authorization
+
+- D26 — Nat merged PR #6 (a66e33a) after favorable Red Star review of the revised design and assignment. Red Star recommended holding execution for evidence review.
+- D27 — Nat accepted the reported controls as a working basis to proceed. The attempted archive contained zero files per Red Star. Original artifact audit and formal P0.1 closeout remain open. A new run cannot verify the old one.
+- D28 — Nat authorized building P1 without another evidence review first. Qualify isolated IRIS first. The earlier sequencing in the plan and assignment is superseded for implementation. No live P1 result, independent P1 review or external conformance finding is claimed.
+- Implementation choice for review — Use the [local P1 runner](P1-RUN.md) with no callback credentials or provider URL in the CDS body. Keep all advertised keys and record two supplemental entries for the pinned payer. Qualify deliberate history and competing policy controls separately from A and B.

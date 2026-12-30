@@ -1,0 +1,52 @@
+# E0250 · P1 local operator guide
+
+Run from the repository root in the Engine environment. The CLI defaults to offline preview. The other modes write to IRIS. No SHN, Touchstone or delegated retrieval participates. This is an experimental client for a single pinned service. Read [D26–D28](DECISIONS-WORK-LOG.md) for review status.
+
+## Start offline
+
+```bash
+python -m pip install -e '.[dev]' 'requests>=2.32' 'jsonpath-ng>=1.7'
+python -m pytest -q tests/test_crd_reference.py
+python -m apps.crd_reference preview
+```
+
+The printed private directory under ~/crd-p1-evidence contains A-preview.json and B-preview.json. Compare Patient.birthDate (1960-05-15 vs 1950-05-15), the derived age and identical draft DeviceRequest. Preview makes zero network calls and does not generate payer decisions.
+
+## Qualify the provider
+
+Use only a disposable, isolated, synthetic-only IRIS namespace. The CLI takes the lowercase path component under http://127.0.0.1:52773/csp/healthshare/ and appends /fhir/r4. Confirm the target locally. Supplying the namespace affirms isolation. The client cannot infer it from metadata. Do not use a shared PIQITT store. No automated cleanup or reset. Fresh per-run IDs and create-only transaction entries keep failed runs inspectable. Expect 26 qualification records (seven baseline, six identity, role and policy controls, and 13 history records; see controls in run.py).
+
+Keep IRIS_FHIR_USER and IRIS_FHIR_PASSWORD in the local environment. Confirm the [pinned payer](P0.1-RUNTIME.md) startup logs and loopback mapping to port 18081. Live modes check the running container name and image ID, R4 metadata on both endpoints and exact order-sign discovery. An unexpected build or service requires review.
+
+```bash
+read -r -p 'Isolated synthetic IRIS namespace: ' NS
+python -m apps.crd_reference qualify --isolated-namespace "$NS"
+```
+
+Qualification writes a transaction, reads every seed back, then runs eight actual discovery queries. Expected membership includes matches and exclusions for status and patient or practitioner. Unexpected entries, paging, missing results or contradictory totals stop execution. Both orders of two active policies must select the one linked by insurance. No order-sign POST in this mode.
+
+## Direct pair
+
+```bash
+start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+python -m apps.crd_reference pair --isolated-namespace "$NS"
+result=$?
+docker logs --since "$start" crd-p01-f99fdd3 2>&1 | grep -E 'CrdPrefetchSvc|ResourceResolver|fhirtest.access'
+printf 'Pair exit status %s\n' "$result"
+```
+
+Pair repeats qualification and adds two separate seven-resource trials. Each trial uses fresh logical IDs and hookInstance. Both use seed 43 and the same UTC day. The age split must still hold. The runner checks payer assertion date against that day. Avoid midnight rollover. The normalized request comparison removes only trial ID prefixes, hookInstance, server versions/timestamps and patient birth date. A failed run may leave earlier writes in place.
+
+- **Requirement 33.** Follow events.json from discovery to the resolved paths in each source snapshot, returned JSON and submitted body. The runner projects searchsets into collection Bundles without paging links or search metadata. It keeps the selected Coverage only. The independently read Organization appears under supplemental payorOrganization. The supplemental user key copies practitioner because [the pinned resolver](https://github.com/HL7-DaVinci/br-payer/blob/f99fdd3872fe7811c0fad9d21448652c6133296d/server/src/main/java/org/hl7/davinci/cdshooks/shared/ResourceResolver.java#L341-L358) checks user before a server read and [scans prefetch for referenced resources](https://github.com/HL7-DaVinci/br-payer/blob/f99fdd3872fe7811c0fad9d21448652c6133296d/server/src/main/java/org/hl7/davinci/cdshooks/shared/ResourceResolver.java#L104-L124). These two extra keys are payer-specific hypotheses. Inspect payer access logs for fallback reads even on success.
+- **Requirement 34.** Verify the selected Coverage, beneficiary, payor and period against the draft. No fhirServer or fhirAuthorization is sent. Delegated access remains untested. A rejection of the prefetch-only body is a finding. Do not substitute the payer's localhost FHIR URL.
+- **Action.** Inspect each card and systemActions in the response. Require one matching update and the expected documentation, questionnaire canonicals, billing code if present, assertion and Coverage. Preserve the payer assertion verbatim. Apply only the coverage extension, re-read before writing, require If-Match and compare an independent read-back at a new version. Missing pa-needed is not a PA determination.
+
+## Evidence and failures
+
+Use the printed run directory. environment.json identifies versions and revision. events.json indexes HTTP method, path, status, timing and artifact stem. Numbered files contain logical JSON, not wire bytes. Successful controls also have A-order.json and B-order.json with before, proposed, applied and readBack. Exit 1 means inspect the last event and preceding artifacts. For example, HTTP 412 stops the write path without retry. HTTP error bodies, raw exception strings and sensitive content are deliberately excluded. Keep all logs private.
+
+Initial targeted checks on a partial checkout of a66e33a plus this change, Python 3.12, exit 0 for each:
+
+- python -m pytest -q tests/test_crd_reference.py — 25 passed using synthetic data and mocked HTTP.
+- From apps/workbench, python -m pytest -q tests/test_workbench_core.py — 16 passed.
+- Preview produced two source snapshots. The [historical regression baseline](P0-REGRESSION.md) covers broader suites that were not rerun here. Live IRIS transactions, actual payer acceptance, server-side provenance and P2 assertions remain unverified.
