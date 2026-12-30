@@ -39,4 +39,25 @@ Use known matches and exclusions in a separate qualification run. Check result i
 
 ## What the payer can see
 
-The client can query IRIS and send prefetch without granting network access to IRIS. Check the original fixture and observed logs for any dependency on callback retrieval. Record omitted or unused delegation as untested. For delegated retrieval, verify reachability from the actual container, separate scoped authorization and denial of access to a second policy by search and direct read. Host localhost is not container localhost. Do not forward IRIS Basic credentials or expose a shared endpoint. Block that path if isolation cannot be demonstrated.
+The client can query IRIS and send prefetch without granting network access to IRIS. Track prefetch augmentation and subsequent reference reads separately. Record omitted or unused delegation as untested. For delegated retrieval, verify reachability from the actual container, separate scoped authorization and denial of access to a second policy by search and direct read. Host localhost is not container localhost. Do not forward IRIS Basic credentials or expose a shared endpoint. Block that path if isolation cannot be demonstrated.
+
+## Dec 30 update from owner-supplied terminal excerpts
+
+The local IRIS R4 metadata advertises all nine resource types, required search parameter names, updateCreate, versioned-update, history and system transactions. Live payer discovery still lists the same eight templates. Actual search results, authenticated writes for this scenario and isolation remain unverified.
+
+### Dec 28 control A (age 66)
+
+In order-sign-execution.log lines 4–26, the local server and request fhirServer point to the same FHIR base inside the payer container. The request supplied no fhirAuthorization. The payer performed HTTP reads against its own server.
+
+| Source | Observed |
+|---|---|
+| Incoming prefetch | Patient and a collection Bundle containing one Coverage. The draft DeviceRequest came in context. |
+| Payer augmentation | Practitioner read returned version 1. Service, device and medication histories and practitioner roles returned Bundles. Entry counts are unknown. |
+| Skipped | Encounter lacked context.encounterId. |
+| Additional access | Lines 27–36 show a search through prefetch for the payor reference, then local HTTP reads of Organization/cms and Practitioner/full. |
+
+Later direct probes returned 200 for the Organization and Practitioner and 404 for the Patient, Coverage and draft order. These probes describe the later state only. The log does not establish which returned fields affected CQL. Control B's retrieval path and the full evidence archive remain unreviewed.
+
+### P1 implication
+
+Keep the [rule controls](P0.1-RUNTIME.md). The observed self-reads cannot demonstrate independent provider retrieval. Capture access logs alongside outgoing prefetch even when all keys are supplied. In particular, the Coverage search does not request the payor resource. Test how that reference resolves before depending on a prefetch-only path. Use distinguishable synthetic provider identifiers where possible and preserve the payer program identifier. Record which system answered each read and flag accidental fallback to payer fixtures.
