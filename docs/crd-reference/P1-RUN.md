@@ -81,3 +81,17 @@ The unexpected count was already present at match-query execution. This localize
 Owner-reported INFORMATION_SCHEMA.COLUMNS results for HSFHIR_X0001_S show 14 columns on Coverage and 64 on DeviceRequest. Coverage has identity, source, version and timestamp fields only. Its four rows have MDVersion 1 and distinct _id_Value values. Selecting A.status_Value from Coverage failed at prepare with SQLCODE -29 (field absent). DeviceRequest has status_Value and patient reference columns. Its six status values include exactly one completed order.
 
 This rules out a merely empty status_Value column on the observed Coverage table. It does not rule out separate search relations, or establish why the match query omitted the predicate. Inspect the local SearchColumn metadata, related tables and a second namespace's schema before changing the repository. Compare metadata only across namespaces. No reindex or schema edits.
+
+### Jan 1 · Search mapping comparison
+
+The owner queried HS_FHIRServer_Storage_Json.SearchColumn for Coverage and DeviceRequest in EPALAB. All 18 returned mappings belong to DeviceRequest (including patient and status). Zero rows matched Coverage. The first related-table query filtered TABLE_NAME only. It cannot exclude columns in tables where only TABLE_SCHEMA mentions Coverage.
+
+Of 194 tables with at most 14 columns, 146 are three-column Compartments tables and 48 have exactly 14 columns. Using the 146 compartment name stems as an ordering, 28 consecutive stems from Appointment through CoverageEligibilityRequest have 14-column base tables. The preceding AllergyIntolerance and following CoverageEligibilityResponse do not appear among the 14-column tables. This suggests a broader pattern worth testing. It does not establish failures for 48 resources or prove an installer fault.
+
+Run this read-only comparison in EPALAB and PIQITT. Preserve missing mappings as explicit zeroes. Compare repository keys if a namespace contains multiple endpoints.
+
+```sql
+SELECT T.TABLE_SCHEMA, T.TABLE_NAME, COUNT(S.ParamName) AS Mappings FROM INFORMATION_SCHEMA.TABLES T LEFT JOIN HS_FHIRServer_Storage_Json.SearchColumn S ON UPPER(S.ResourceType)=UPPER(T.TABLE_NAME) WHERE T.TABLE_SCHEMA LIKE 'HSFHIR%X%S' AND T.TABLE_NAME IN ('AllergyIntolerance','Appointment','Claim','Condition','Coverage','CoverageEligibilityRequest','CoverageEligibilityResponse','DeviceRequest') GROUP BY T.TABLE_SCHEMA,T.TABLE_NAME ORDER BY T.TABLE_SCHEMA,T.TABLE_NAME
+```
+
+No direct modification of generated tables or metadata. PIQITT provides a second installation on the same instance, not an independent product build.
