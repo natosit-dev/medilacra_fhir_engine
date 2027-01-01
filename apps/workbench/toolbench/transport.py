@@ -63,11 +63,13 @@ class TransportClient:
         *,
         timeout_seconds: float = 30.0,
         event_sink=None,
+        send_request=None,
     ) -> None:
         self.system = system
         self.auth = auth
         self.timeout_seconds = float(timeout_seconds)
         self.event_sink = event_sink
+        self.send_request = send_request
 
     def _emit(self, event_type: str, data: dict[str, Any]) -> None:
         if self.event_sink:
@@ -177,7 +179,8 @@ class TransportClient:
 
             while True:
                 attempts += 1
-                response = requests.request(method, url, **kwargs)
+                send = self.send_request or requests.request
+                response = send(method, url, **kwargs)
                 retry = self.system.retry
                 if (
                     response.status_code not in retry.statuses
