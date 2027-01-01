@@ -75,3 +75,9 @@ The owner enabled SQL logging in EPALAB, ran two strict GETs, then disabled the 
 | Coverage?status=cancelled | No WHERE clause | None logged | 4 | 4 |
 
 The unexpected count was already present at match-query execution. This localizes the **status** discrepancy to or before SQL generation. No SQL trace yet for patient or beneficiary. Cause remains open. Check the generated Coverage column definitions, then compare an explicit status filter against the stored search values if that column exists. Preserve the current records and original trace. No reindex, client-side workaround or relaxation of qualification. P1 remains blocked before order-sign.
+
+### Search table inspection (same namespace and run)
+
+Owner-reported INFORMATION_SCHEMA.COLUMNS results for HSFHIR_X0001_S show 14 columns on Coverage and 64 on DeviceRequest. Coverage has identity, source, version and timestamp fields only. Its four rows have MDVersion 1 and distinct _id_Value values. Selecting A.status_Value from Coverage failed at prepare with SQLCODE -29 (field absent). DeviceRequest has status_Value and patient reference columns. Its six status values include exactly one completed order.
+
+This rules out a merely empty status_Value column on the observed Coverage table. It does not rule out separate search relations, or establish why the match query omitted the predicate. Inspect the local SearchColumn metadata, related tables and a second namespace's schema before changing the repository. Compare metadata only across namespaces. No reindex or schema edits.
