@@ -62,3 +62,16 @@ python -m apps.crd_reference.coverage_probe RUN_ID
 ```
 
 The probe reads EPALAB metadata, then compares default GET, strict GET and strict form POST to the FHIR _search route. The unknown parameter is intentional. Current fixture expectations are primary + alt for the original query, off alone for cancelled, and no matches for missing or other-cancelled. Inspect row identities and OperationOutcome issues, not only totals. The probe reports the first page and preserves logical responses under ~/crd-p1-diagnostics. Completion means collection finished. It never qualifies the provider, creates records or contacts the payer. The new probe test plus the original 25 CRD tests passed with mocked HTTP.
+
+## Jan 1, 2027 · Coverage status predicate absent in EPALAB
+
+Owner-reported results on IRIS for Health 2026.1 Build 235U, synthetic data only. The diagnostic at dc9d808 found Coverage.patient, beneficiary and status advertised. Across default GET, strict GET and strict form POST, six supported Coverage filter cases each returned the same four policies. Coverage and Patient _id controls selected the intended records. An unknown parameter produced an invalid issue under default handling and HTTP 400 under strict handling. In a separate 14-query count check, 13 matched expectations. Only Coverage status failed.
+
+The owner enabled SQL logging in EPALAB, ran two strict GETs, then disabled the SQL channel. Comparison of the reported JsonAdvSQL match queries, with whitespace simplified:
+
+| Search | Predicate in logged SQL | Bound value | SQL rows | Bundle total |
+|---|---|---|---:|---:|
+| DeviceRequest?status=completed | A.status_Value = ? | completed | 1 | 1 |
+| Coverage?status=cancelled | No WHERE clause | None logged | 4 | 4 |
+
+The unexpected count was already present at match-query execution. This localizes the **status** discrepancy to or before SQL generation. No SQL trace yet for patient or beneficiary. Cause remains open. Check the generated Coverage column definitions, then compare an explicit status filter against the stored search values if that column exists. Preserve the current records and original trace. No reindex, client-side workaround or relaxation of qualification. P1 remains blocked before order-sign.
